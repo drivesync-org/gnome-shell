@@ -13,7 +13,7 @@ Experimental GNOME Shell extension that places a **DriveSync status icon alongsi
 
 ## Requirements
 
-- GNOME Shell 48, 49, or 50, as declared in `metadata.json` (**not yet runtime-verified**).
+- GNOME Shell 48, 49, 50, or 51, as declared in `metadata.json` (**not yet runtime-verified**).
 - The `gnome-extensions` CLI for the commands below.
 - DriveSync production version exposing Desktop1; when stopped, the indicator shows disconnected.
 
