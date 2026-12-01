@@ -106,3 +106,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Please report your GNOME Shell version, 
 - The hover tooltip and visuals need accessibility and layout testing.
 - Custom DriveSync symbolic icons are bundled; actual Shell rendering and theme recoloring still require runtime testing.
 - Live Shell integration, packaging and GNOME Extensions publication still require validation.
+
+### Presentation policy
+
+The global presenter prioritizes lifecycle, actionable attention, live operations, Engine-confirmed convergence, checking and waiting. Unavailable confirmation alone is not an actionable problem. Only active transfer byte measurements produce operation percentages; background observation counters do not. The Desktop1 contract remains unchanged and does not expose all Rust account-card evidence.

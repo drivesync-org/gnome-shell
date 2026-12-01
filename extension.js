@@ -76,6 +76,8 @@ class DriveSyncMenu extends QuickSettings.QuickMenuToggle {
         this.menu.addMenuItem(this._activeItem);
         this._attentionItem = new PopupMenu.PopupMenuItem('', {reactive: false});
         this.menu.addMenuItem(this._attentionItem);
+        this._unavailableItem = new PopupMenu.PopupMenuItem('', {reactive: false});
+        this.menu.addMenuItem(this._unavailableItem);
         this._conflictsItem = new PopupMenu.PopupMenuItem('', {reactive: false});
         this.menu.addMenuItem(this._conflictsItem);
         this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
@@ -86,7 +88,10 @@ class DriveSyncMenu extends QuickSettings.QuickMenuToggle {
     render(snapshot) {
         this.gicon = stateIcon(this._directory, snapshot.state);
         this.subtitle = snapshot.message;
-        this.menu.setHeader('view-refresh-symbolic', 'DriveSync', snapshot.message);
+        const headerIcons = {error: 'dialog-warning-symbolic', synced: 'emblem-ok-symbolic',
+            disconnected: 'network-offline-symbolic', paused: 'media-playback-pause-symbolic',
+            downloading: 'folder-download-symbolic', uploading: 'document-send-symbolic'};
+        this.menu.setHeader(headerIcons[snapshot.state] ?? 'view-refresh-symbolic', 'DriveSync', snapshot.message);
         this._stateItem.visible = Boolean(snapshot.activity);
         this._stateItem.label.text = snapshot.activity ?? '';
         this._accountItem.visible = snapshot.account !== null;
@@ -94,7 +99,7 @@ class DriveSyncMenu extends QuickSettings.QuickMenuToggle {
         this._fileItem.visible = Boolean(snapshot.file);
         this._fileItem.label.text = snapshot.file ? `File: ${snapshot.file}` : '';
         this._progressItem.visible = snapshot.quantity !== null || snapshot.progressMode !== 'none';
-        this._progressLabel.text = snapshot.quantity ?? 'In progress';
+        this._progressLabel.text = snapshot.quantity ?? 'Collecting information';
         this._progressLabel.visible = this._progressItem.visible;
         this._progressMode = snapshot.progressMode;
         this._percent = snapshot.progress;
@@ -103,6 +108,8 @@ class DriveSyncMenu extends QuickSettings.QuickMenuToggle {
         this._activeItem.label.text = `Active accounts: ${snapshot.activeAccounts ?? 0}`;
         this._attentionItem.visible = snapshot.attention > 0;
         this._attentionItem.label.text = `Accounts requiring attention: ${snapshot.attention}`;
+        this._unavailableItem.visible = snapshot.unavailable > 0;
+        this._unavailableItem.label.text = `Accounts with unavailable confirmation: ${snapshot.unavailable}`;
         this._conflictsItem.visible = snapshot.conflicts > 0;
         this._conflictsItem.label.text = `Conflicts: ${snapshot.conflicts}`;
     }
@@ -165,7 +172,7 @@ class DriveSyncIndicator extends QuickSettings.SystemIndicator {
     _render(snapshot) {
         this._statusIcon.gicon = stateIcon(this._directory, snapshot.state);
         this._statusIcon.accessible_name = `DriveSync: ${snapshot.message}`;
-        this._tooltip.text = `${snapshot.message}${snapshot.file ? ` — ${snapshot.file}` : ''}${snapshot.progress !== null ? ` (${snapshot.progress}%)` : ''}`;
+        this._tooltip.text = `${snapshot.message}${snapshot.file ? ` — ${snapshot.file}` : ''}${snapshot.progress !== null && snapshot.state !== STATES.SYNCED ? ` (${snapshot.progress}%)` : ''}`;
         this._menuItem.render(snapshot);
     }
 
