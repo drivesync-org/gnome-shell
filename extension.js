@@ -56,7 +56,12 @@ class DriveSyncMenu extends QuickSettings.QuickMenuToggle {
         this._fileItem = new PopupMenu.PopupMenuItem('', {reactive: false});
         this.menu.addMenuItem(this._fileItem);
         this._progressItem = new PopupMenu.PopupBaseMenuItem({reactive: false});
-        const progressBox = new St.BoxLayout({vertical: true, x_expand: true, style_class: 'drivesync-progress-box'});
+        const progressBox = new St.BoxLayout({x_expand: true, style_class: 'drivesync-progress-box'});
+        // Newer Shell versions expose orientation instead of vertical.
+        if ('orientation' in progressBox)
+            progressBox.orientation = Clutter.Orientation.VERTICAL;
+        else
+            progressBox.vertical = true;
         this._progressLabel = new St.Label();
         this._track = new St.Widget({layout_manager: new Clutter.BinLayout(), style_class: 'drivesync-track', clip_to_allocation: true, x_expand: true});
         this._fill = new St.Widget({style_class: 'drivesync-fill', x_align: Clutter.ActorAlign.START, y_expand: true});
