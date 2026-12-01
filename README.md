@@ -2,21 +2,20 @@
 
 Experimental GNOME Shell extension that places a **DriveSync status icon alongside the native Quick Settings indicators**.
 
-> **v0.1: mock-only prototype.** The extension does not connect to DriveSync, access files, synchronize data, or communicate with its engine. Its current purpose is to validate the GNOME UI.
+> Experimental live integration with DriveSync Desktop1 on the session bus. No simulated fallback.
 
 ## Features
 
 - Native GNOME Quick Settings `SystemIndicator`.
-- Seven simulated states: synchronized, uploading, downloading, syncing, paused, error, and disconnected. Five custom monochrome DriveSync icons are shared across these states.
+- Live Engine summary, featured activity, measured progress and attention counters.
 - Status tooltip and Quick Settings details (account, file, progress percentage, conflicts).
-- **Next scenario (simulation)** menu action to switch between sample states.
 - **Open DriveSync** action using the desktop application ID `com.rtosta.DriveSync.desktop`.
 
 ## Requirements
 
 - GNOME Shell 48, 49, or 50, as declared in `metadata.json` (**not yet runtime-verified**).
 - The `gnome-extensions` CLI for the commands below.
-- DriveSync installed only if you want to test **Open DriveSync**; otherwise the mock extension works independently.
+- DriveSync production version exposing Desktop1; when stopped, the indicator shows disconnected.
 
 ## Install from source (per user)
 
@@ -38,9 +37,9 @@ gnome-extensions info drivesync-indicator@rtosta.com
 
 You can also enable it using the GNOME **Extensions** app. The indicator should appear in the same system grouping as the built-in Quick Settings indicators.
 
-## Test the mock UI
+## Test the live UI
 
-Open Quick Settings and select the **DriveSync** entry. Use **Next scenario (simulation)** to cycle through all seven states. Check the icon, hover tooltip, status, file, progress and conflict count. The **Open DriveSync** action launches the installed desktop app when available.
+Start DriveSync, open Quick Settings and observe changes during synchronization. Quit DriveSync and verify that details clear; restart it and verify that the indicator reconnects. Toggle Share Synchronization Details and check that names disappear immediately when disabled.
 
 ## Update
 
@@ -84,31 +83,13 @@ gnome-extensions info drivesync-indicator@rtosta.com
 journalctl --user -b | grep -iE 'gnome-shell|drivesync-indicator'
 ```
 
-If the extension does not appear, confirm the exact UUID directory, the installed paths (`extension.js`, `metadata.json`, `provider/mockProvider.js`, `icons/`), Shell version, and try a new login session.
+If the extension does not appear, confirm the exact UUID directory, the installed paths (`extension.js`, `metadata.json`, `provider/dbusProvider.js`, `provider/presentation.js`, `icons/`), Shell version, and try a new login session.
 
 ## Architecture and adapter contract
 
-`extension.js` renders the UI; `provider/mockProvider.js` supplies simulated read-only snapshots. The future D-Bus provider should implement:
+`extension.js` renders the UI. `provider/dbusProvider.js` watches the production bus name, reads Desktop1 asynchronously without activation and consumes complete snapshots from PropertiesChanged. Revisions are scoped to each unique owner. `provider/presentation.js` maps summary and featured action to text; it never calculates global progress or convergence. The mock provider is retained only as historical development code and is not imported at runtime.
 
-```ts
-type Snapshot = {
-  state: 'synced' | 'uploading' | 'downloading' | 'syncing' | 'paused' | 'error' | 'disconnected';
-  message: string;
-  account: string;
-  file: string | null;
-  progress: number | null; // 0–100
-  conflicts: number;
-  timestamp: number;
-};
-
-interface Provider {
-  getSnapshot(): Snapshot;
-  subscribe(callback: (snapshot: Snapshot) => void): () => void;
-  dispose(): void;
-}
-```
-
-The extension must **not** read the DriveSync database or depend on the internal engine architecture. The presentation layer consumes a lightweight snapshot and change notifications.
+See the [canonical contract](https://github.com/rafatosta/drivesync/blob/main/docs/DESKTOP_INTEGRATION.md).
 
 ## Development and release policy
 
@@ -121,7 +102,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Please report your GNOME Shell version, 
 ## Current limitations
 
 - GNOME Shell runtime tests are pending; compatibility with declared versions is not yet guaranteed.
-- Mock states are manually cycled; upload/download progress is text-only.
+- Progress is text-only; no global percentage is inferred.
 - The hover tooltip and visuals need accessibility and layout testing.
 - Custom DriveSync symbolic icons are bundled; actual Shell rendering and theme recoloring still require runtime testing.
-- D-Bus/Flatpak integration, packaging and GNOME Extensions publication are **not implemented** yet.
+- Live Shell integration, packaging and GNOME Extensions publication still require validation.

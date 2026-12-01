@@ -1,0 +1,112 @@
+import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
+import {present, disconnected} from './presentation.js';
+
+const NAME = 'com.rtosta.DriveSync.Desktop';
+const PATH = '/com/rtosta/DriveSync/Desktop';
+const IFACE = 'com.rtosta.DriveSync.Desktop1';
+const PROPS = 'org.freedesktop.DBus.Properties';
+
+// Watch the well-known name, but address requests and signals to its unique owner.
+export class DbusProvider {
+    constructor() {
+        this._listeners = new Set();
+        this._snapshot = disconnected();
+        this._generation = 0;
+        this._watch = Gio.bus_watch_name(Gio.BusType.SESSION, NAME,
+            Gio.BusNameWatcherFlags.NONE,
+            (bus, _name, owner) => this._appeared(bus, owner),
+            () => this._reset());
+    }
+
+    subscribe(callback) {
+        this._listeners.add(callback);
+        callback(this._snapshot);
+        return () => this._listeners.delete(callback);
+    }
+
+    _publish(snapshot) {
+        this._snapshot = snapshot;
+        for (const callback of this._listeners)
+            callback(snapshot);
+    }
+
+    _reset() {
+        ++this._generation;
+        this._cancel?.cancel();
+        if (this._signal)
+            this._bus.signal_unsubscribe(this._signal);
+        this._signal = 0;
+        this._bus = null;
+        this._cancel = null;
+        this._revision = null;
+        this._publish(disconnected());
+    }
+
+    _appeared(bus, owner) {
+        this._reset();
+        const generation = this._generation;
+        this._bus = bus;
+        this._cancel = new Gio.Cancellable();
+        let ready = false;
+        let pending = null;
+        const accept = raw => {
+            if (generation !== this._generation || !raw)
+                return;
+            const revision = raw.revision;
+            if (!Number.isSafeInteger(revision) || revision < 0 ||
+                (this._revision !== null && revision <= this._revision))
+                return;
+            this._revision = revision;
+            this._publish(present(raw));
+        };
+        this._signal = bus.signal_subscribe(owner, PROPS, 'PropertiesChanged',
+            PATH, IFACE, Gio.DBusSignalFlags.NONE,
+            (_bus, _sender, _path, _iface, _signal, parameters) => {
+                if (generation !== this._generation)
+                    return;
+                const [, changed, invalidated] = parameters.recursiveUnpack();
+                if (invalidated.includes('Snapshot')) {
+                    this._reset();
+                    return;
+                }
+                const raw = changed.Snapshot;
+                if (!raw)
+                    return;
+                if (ready)
+                    accept(raw);
+                else if (!pending || raw.revision > pending.revision)
+                    pending = raw;
+            });
+        bus.call(owner, PATH, PROPS, 'GetAll', new GLib.Variant('(s)', [IFACE]),
+            new GLib.VariantType('(a{sv})'), Gio.DBusCallFlags.NO_AUTO_START,
+            5000, this._cancel, (connection, result) => {
+                try {
+                    const [properties] = connection.call_finish(result).recursiveUnpack();
+                    if (generation !== this._generation)
+                        return;
+                    if (properties.ApiVersion !== 1) {
+                        this._reset();
+                        return;
+                    }
+                    ready = true;
+                    // A signal may be newer than the initial reply.
+                    accept(pending && pending.revision >= properties.Snapshot?.revision
+                        ? pending : properties.Snapshot);
+                    accept(pending);
+                    pending = null;
+                } catch {
+                    if (generation === this._generation)
+                        this._reset();
+                }
+            });
+    }
+
+    dispose() {
+        if (this._watch)
+            Gio.bus_unwatch_name(this._watch);
+        this._watch = 0;
+        this._listeners.clear();
+        this._reset();
+    }
+}

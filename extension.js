@@ -5,7 +5,8 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as QuickSettings from 'resource:///org/gnome/shell/ui/quickSettings.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
-import {MockProvider, STATES} from './provider/mockProvider.js';
+import {DbusProvider} from './provider/dbusProvider.js';
+import {STATES} from './provider/presentation.js';
 
 const APP_ID = 'com.rtosta.DriveSync.desktop';
 const ICONS = {
@@ -36,11 +37,11 @@ function openDriveSync() {
 
 const DriveSyncMenu = GObject.registerClass(
 class DriveSyncMenu extends QuickSettings.QuickMenuToggle {
-    _init(onNextScenario, directory) {
+    _init(directory) {
         super._init({
             title: 'DriveSync',
             subtitle: 'Loading status…',
-            gicon: stateIcon(directory, STATES.SYNCED),
+            gicon: stateIcon(directory, STATES.DISCONNECTED),
             toggleMode: false,
         });
         this._directory = directory;
@@ -58,21 +59,22 @@ class DriveSyncMenu extends QuickSettings.QuickMenuToggle {
         this.menu.addMenuItem(this._conflictsItem);
         this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
         this.menu.addAction('Open DriveSync', openDriveSync);
-        this.menu.addAction('Next scenario (simulation)', onNextScenario);
+
     }
 
     render(snapshot) {
         this.gicon = stateIcon(this._directory, snapshot.state);
         this.subtitle = snapshot.message;
         this.menu.setHeader('view-refresh-symbolic', 'DriveSync', snapshot.message);
-        this._stateItem.label.text = snapshot.message;
-        this._accountItem.label.text = `Account: ${snapshot.account}`;
+        this._stateItem.label.text = snapshot.activity ?? snapshot.message;
+        this._accountItem.visible = snapshot.account !== null;
+        this._accountItem.label.text = snapshot.account ?? '';
         this._fileItem.visible = Boolean(snapshot.file);
         this._fileItem.label.text = snapshot.file ? `File: ${snapshot.file}` : '';
-        this._progressItem.visible = snapshot.progress !== null;
-        this._progressItem.label.text = snapshot.progress !== null ? `Progress: ${snapshot.progress}%` : '';
-        this._conflictsItem.visible = snapshot.conflicts > 0;
-        this._conflictsItem.label.text = `Conflicts: ${snapshot.conflicts}`;
+        this._progressItem.visible = snapshot.quantity !== null;
+        this._progressItem.label.text = snapshot.quantity ?? '';
+        this._conflictsItem.visible = snapshot.conflicts > 0 || snapshot.attention > 0;
+        this._conflictsItem.label.text = `Conflicts: ${snapshot.conflicts} · Attention: ${snapshot.attention}`;
     }
 });
 
@@ -82,12 +84,12 @@ class DriveSyncIndicator extends QuickSettings.SystemIndicator {
         super._init();
         this._statusIcon = this._addIndicator();
         this._directory = directory;
-        this._statusIcon.gicon = stateIcon(directory, STATES.SYNCED);
+        this._statusIcon.gicon = stateIcon(directory, STATES.DISCONNECTED);
         this._statusIcon.accessible_name = 'DriveSync';
-        this._menuItem = new DriveSyncMenu(() => provider.nextScenario(), directory);
+        this._menuItem = new DriveSyncMenu(directory);
         this.quickSettingsItems.push(this._menuItem);
 
-        // The hover label is part of the mock UI, not a source of truth.
+        // The hover label is presentation only.
         this._tooltip = new St.Label({style_class: 'dash-label', visible: false});
         Main.uiGroup.add_child(this._tooltip);
         this._enterId = this._statusIcon.connect('enter-event', () => this._showTooltip());
@@ -121,7 +123,7 @@ class DriveSyncIndicator extends QuickSettings.SystemIndicator {
 
 export default class DriveSyncExtension extends Extension {
     enable() {
-        this._provider = new MockProvider();
+        this._provider = new DbusProvider();
         this._indicator = new DriveSyncIndicator(this._provider, this.dir);
         Main.panel.statusArea.quickSettings.addExternalIndicator(this._indicator);
     }
