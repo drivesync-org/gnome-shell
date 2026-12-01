@@ -1,6 +1,6 @@
 # Contributing to DriveSync GNOME Indicator
 
-Thank you for contributing. This project is an **experimental, mock-only GNOME Shell extension** until its interface has been validated.
+Thank you for contributing. This project is an **experimental GNOME Shell extension** until its interface has been validated.
 
 ## Before you start
 
@@ -13,7 +13,7 @@ Thank you for contributing. This project is an **experimental, mock-only GNOME S
 
 Follow the [installation steps](README.md#install-from-source-per-user).
 
-After changing code, reinstall and reload it in a new GNOME session if required. Test all six scenarios with **Next scenario (simulation)** and verify that disabling the extension removes the icon and tooltip without errors.
+After changing code, reinstall and reload it in a new GNOME session if required. Test live synchronization, owner loss, restart and privacy changes and verify that disabling the extension removes the icon and tooltip without errors.
 
 Useful diagnostics:
 
@@ -26,10 +26,11 @@ journalctl --user -b | grep -iE 'gnome-shell|drivesync-indicator'
 ## Code boundaries
 
 - `extension.js`: presentation, lifecycle, GNOME Shell integration.
-- `provider/mockProvider.js`: simulated data and notifications.
-- Future real provider: same `getSnapshot()`, `subscribe(callback)`, and `dispose()` contract.
+- `provider/dbusProvider.js`: read-only session bus subscription.
+- `provider/presentation.js`: pure presentation mapping.
+- `stylesheet.css`: menu styling.
 
-Do not open network connections or read DriveSync local data from the mock provider. Avoid polling when a signal or callback can be used.
+Do not open network connections or read DriveSync local data from the D-Bus provider. Avoid polling when a signal or callback can be used.
 
 ## Pull requests
 

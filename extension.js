@@ -1,6 +1,7 @@
 import GObject from 'gi://GObject';
 import St from 'gi://St';
 import Gio from 'gi://Gio';
+import Clutter from 'gi://Clutter';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as QuickSettings from 'resource:///org/gnome/shell/ui/quickSettings.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
@@ -48,13 +49,28 @@ class DriveSyncMenu extends QuickSettings.QuickMenuToggle {
         this.menu.setHeader('view-refresh-symbolic', 'DriveSync', 'Synchronization status');
 
         this._stateItem = new PopupMenu.PopupMenuItem('Loading…', {reactive: false});
+        this._stateItem.label.add_style_class_name('drivesync-activity');
         this.menu.addMenuItem(this._stateItem);
         this._accountItem = new PopupMenu.PopupMenuItem('', {reactive: false});
         this.menu.addMenuItem(this._accountItem);
         this._fileItem = new PopupMenu.PopupMenuItem('', {reactive: false});
         this.menu.addMenuItem(this._fileItem);
-        this._progressItem = new PopupMenu.PopupMenuItem('', {reactive: false});
+        this._progressItem = new PopupMenu.PopupBaseMenuItem({reactive: false});
+        const progressBox = new St.BoxLayout({vertical: true, x_expand: true, style_class: 'drivesync-progress-box'});
+        this._progressLabel = new St.Label();
+        this._track = new St.Widget({layout_manager: new Clutter.BinLayout(), style_class: 'drivesync-track', clip_to_allocation: true, x_expand: true});
+        this._fill = new St.Widget({style_class: 'drivesync-fill', x_align: Clutter.ActorAlign.START, y_expand: true});
+        this._track.add_child(this._fill);
+        progressBox.add_child(this._progressLabel);
+        progressBox.add_child(this._track);
+        this._progressItem.add_child(progressBox);
         this.menu.addMenuItem(this._progressItem);
+        this._track.connect('notify::width', () => this._updateBar());
+        this.menu.connect('open-state-changed', () => this._updateBar());
+        this._activeItem = new PopupMenu.PopupMenuItem('', {reactive: false});
+        this.menu.addMenuItem(this._activeItem);
+        this._attentionItem = new PopupMenu.PopupMenuItem('', {reactive: false});
+        this.menu.addMenuItem(this._attentionItem);
         this._conflictsItem = new PopupMenu.PopupMenuItem('', {reactive: false});
         this.menu.addMenuItem(this._conflictsItem);
         this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
@@ -66,15 +82,52 @@ class DriveSyncMenu extends QuickSettings.QuickMenuToggle {
         this.gicon = stateIcon(this._directory, snapshot.state);
         this.subtitle = snapshot.message;
         this.menu.setHeader('view-refresh-symbolic', 'DriveSync', snapshot.message);
-        this._stateItem.label.text = snapshot.activity ?? snapshot.message;
+        this._stateItem.visible = Boolean(snapshot.activity);
+        this._stateItem.label.text = snapshot.activity ?? '';
         this._accountItem.visible = snapshot.account !== null;
         this._accountItem.label.text = snapshot.account ?? '';
         this._fileItem.visible = Boolean(snapshot.file);
         this._fileItem.label.text = snapshot.file ? `File: ${snapshot.file}` : '';
-        this._progressItem.visible = snapshot.quantity !== null;
-        this._progressItem.label.text = snapshot.quantity ?? '';
-        this._conflictsItem.visible = snapshot.conflicts > 0 || snapshot.attention > 0;
-        this._conflictsItem.label.text = `Conflicts: ${snapshot.conflicts} · Attention: ${snapshot.attention}`;
+        this._progressItem.visible = snapshot.quantity !== null || snapshot.progressMode !== 'none';
+        this._progressLabel.text = snapshot.quantity ?? 'In progress';
+        this._progressLabel.visible = this._progressItem.visible;
+        this._progressMode = snapshot.progressMode;
+        this._percent = snapshot.progress;
+        this._updateBar();
+        this._activeItem.visible = snapshot.activeAccounts !== null;
+        this._activeItem.label.text = `Active accounts: ${snapshot.activeAccounts ?? 0}`;
+        this._attentionItem.visible = snapshot.attention > 0;
+        this._attentionItem.label.text = `Accounts requiring attention: ${snapshot.attention}`;
+        this._conflictsItem.visible = snapshot.conflicts > 0;
+        this._conflictsItem.label.text = `Conflicts: ${snapshot.conflicts}`;
+    }
+
+    _updateBar() {
+        const mode = this._progressMode;
+        const width = this._track.width;
+        const visible = this.menu.isOpen && width > 0 && mode && mode !== 'none';
+        this._track.visible = mode === 'determined' || mode === 'indeterminate';
+        if (!visible) {
+            this._fill.remove_all_transitions();
+            this._fill.translation_x = 0;
+            this._pulsing = false;
+            return;
+        }
+        if (mode === 'determined') {
+            this._fill.remove_all_transitions();
+            this._pulsing = false;
+            this._fill.translation_x = 0;
+            this._fill.width = Math.round(width * this._percent / 100);
+        } else if (!this._pulsing || this._pulseWidth !== width) {
+            this._fill.remove_all_transitions();
+            this._pulsing = true;
+            this._pulseWidth = width;
+            this._fill.width = Math.max(1, Math.round(width * 0.25));
+            this._fill.translation_x = 0;
+            this._fill.ease({translation_x: width - this._fill.width,
+                duration: 900, mode: Clutter.AnimationMode.EASE_IN_OUT_SINE,
+                repeatCount: -1, autoReverse: true});
+        }
     }
 });
 

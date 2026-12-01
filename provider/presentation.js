@@ -39,7 +39,7 @@ const actions = {
 export function disconnected() {
     return {state: STATES.DISCONNECTED, message: 'DriveSync not connected',
         account: null, file: null, progress: null, quantity: null,
-        activity: null, conflicts: 0, attention: 0};
+        activity: null, conflicts: 0, attention: 0, activeAccounts: null, progressMode: 'none'};
 }
 
 export function present(raw) {
@@ -51,10 +51,9 @@ export function present(raw) {
         a.actions?.some(item => item.id === action.id));
     const shared = raw.details_shared === true;
     const account = shared && owner?.label ? owner.label :
-        typeof raw.active_accounts === 'number' ? String(raw.active_accounts) + ' active account(s)' : null;
+        null;
     const p = action?.current_step?.progress;
-    const progress = p?.kind === 'determined' || p?.kind === 'partial'
-        ? p : action?.progress;
+    const progress = p ?? action?.progress;
     let quantity = null;
     let percent = null;
     if (progress && ['partial', 'determined'].includes(progress.kind) &&
@@ -63,8 +62,9 @@ export function present(raw) {
         const total = progress.total;
         const determined = progress.kind === 'determined' &&
             Number.isFinite(total) && total > 0 && progress.completed <= total;
-        quantity = determined ? `${progress.completed} / ${total} ${progress.unit}`
-            : `${progress.completed} ${progress.unit}`;
+        const unit = progress.unit.replaceAll('-', ' ');
+        quantity = determined ? `${progress.completed} / ${total} ${unit}`
+            : `${progress.completed} ${unit}`;
         if (determined)
             percent = Math.floor(progress.completed / total * 100);
     }
@@ -73,5 +73,8 @@ export function present(raw) {
         progress: percent, quantity,
         activity: action && Object.hasOwn(actions, action.kind)
             ? actions[action.kind] + (action.state === 'waiting' ? ' (waiting)' : '') : null,
+        activeAccounts: raw.active_accounts ?? null,
+        progressMode: percent !== null ? 'determined' : action?.state === 'running' &&
+            ['partial', 'indeterminate', 'determined'].includes(progress?.kind) ? 'indeterminate' : 'none',
         conflicts: raw.conflict_count ?? 0, attention: raw.attention_accounts ?? 0};
 }

@@ -8,7 +8,7 @@ Experimental GNOME Shell extension that places a **DriveSync status icon alongsi
 
 - Native GNOME Quick Settings `SystemIndicator`.
 - Live Engine summary, featured activity, measured progress and attention counters.
-- Status tooltip and Quick Settings details (account, file, progress percentage, conflicts).
+- Status tooltip and Quick Settings details with measured or indeterminate activity progress and separate attention counters.
 - **Open DriveSync** action using the desktop application ID `com.rtosta.DriveSync.desktop`.
 
 ## Requirements
@@ -25,7 +25,7 @@ cd drivesync-gnome-indicator
 UUID=drivesync-indicator@rtosta.com
 TARGET="$HOME/.local/share/gnome-shell/extensions/$UUID"
 mkdir -p "$TARGET"
-cp -r extension.js metadata.json provider icons "$TARGET/"
+cp -r extension.js metadata.json stylesheet.css provider icons "$TARGET/"
 ```
 
 **First install:** Log out and log back in (especially on Wayland) to allow GNOME Shell to discover the new extension. Then enable it:
@@ -51,7 +51,7 @@ UUID=drivesync-indicator@rtosta.com
 TARGET="$HOME/.local/share/gnome-shell/extensions/$UUID"
 gnome-extensions disable "$UUID" || true
 mkdir -p "$TARGET"
-cp -r extension.js metadata.json provider icons "$TARGET/"
+cp -r extension.js metadata.json stylesheet.css provider icons "$TARGET/"
 gnome-extensions enable "$UUID"
 ```
 
@@ -102,7 +102,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Please report your GNOME Shell version, 
 ## Current limitations
 
 - GNOME Shell runtime tests are pending; compatibility with declared versions is not yet guaranteed.
-- Progress is text-only; no global percentage is inferred.
+- Progress is scoped to the featured activity or its current step; no global percentage is inferred.
 - The hover tooltip and visuals need accessibility and layout testing.
 - Custom DriveSync symbolic icons are bundled; actual Shell rendering and theme recoloring still require runtime testing.
 - Live Shell integration, packaging and GNOME Extensions publication still require validation.
