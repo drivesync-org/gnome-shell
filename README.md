@@ -7,8 +7,8 @@ Experimental GNOME Shell extension that places a **DriveSync status icon alongsi
 ## Features
 
 - Native GNOME Quick Settings `SystemIndicator`.
-- Live Engine summary, featured activity, measured progress and attention counters.
-- Status tooltip and Quick Settings details with measured or indeterminate activity progress and separate attention counters.
+- Global functional health, effective synchronization activity and per-account health indicators.
+- Compact Quick Settings menu without file names or transfer progress.
 - **Open DriveSync** action using the desktop application ID `com.rtosta.DriveSync.desktop`.
 
 ## Requirements
@@ -87,7 +87,7 @@ If the extension does not appear, confirm the exact UUID directory, the installe
 
 ## Architecture and adapter contract
 
-`extension.js` renders the UI. `provider/dbusProvider.js` watches the production bus name, reads Desktop1 asynchronously without activation and consumes complete snapshots from PropertiesChanged. Revisions are scoped to each unique owner. `provider/presentation.js` maps summary and featured action to text; it never calculates global progress or convergence. The mock provider is retained only as historical development code and is not imported at runtime.
+`extension.js` renders the UI. `provider/dbusProvider.js` watches the production bus name, reads Desktop1 asynchronously without activation and consumes complete snapshots from PropertiesChanged. Revisions are scoped to each unique owner. `provider/presentation.js` maps public account evidence to conservative health indicators and distinguishes effective mutations from routine checks. It never calculates convergence.
 
 See the [canonical contract](https://github.com/rafatosta/drivesync/blob/main/docs/DESKTOP_INTEGRATION.md).
 
@@ -102,11 +102,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Please report your GNOME Shell version, 
 ## Current limitations
 
 - GNOME Shell runtime tests are pending; compatibility with declared versions is not yet guaranteed.
-- Progress is scoped to the featured activity or its current step; no global percentage is inferred.
+- Desktop1 does not expose the historical audit evidence used by the DriveSync Home card; unconfirmed health is shown conservatively.
 - The hover tooltip and visuals need accessibility and layout testing.
 - Custom DriveSync symbolic icons are bundled; actual Shell rendering and theme recoloring still require runtime testing.
 - Live Shell integration, packaging and GNOME Extensions publication still require validation.
 
-### Presentation policy
-
-The global presenter prioritizes lifecycle, actionable attention, live operations, Engine-confirmed convergence, checking and waiting. Unavailable confirmation alone is not an actionable problem. Only active transfer byte measurements produce operation percentages; background observation counters do not. The Desktop1 contract remains unchanged and does not expose all Rust account-card evidence.

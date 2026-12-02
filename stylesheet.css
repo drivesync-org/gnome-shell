@@ -1,4 +1,2 @@
-.drivesync-activity { font-weight: bold; }
-.drivesync-progress-box { spacing: 6px; }
-.drivesync-track { height: 5px; border-radius: 3px; background-color: rgba(255,255,255,0.15); }
-.drivesync-fill { border-radius: 3px; background-color: -st-accent-color; }
+.drivesync-health-card { spacing: 8px; padding: 12px; border-radius: 12px; background-color: rgba(128,128,128,0.12); }
+.drivesync-health-title { font-weight: bold; }
