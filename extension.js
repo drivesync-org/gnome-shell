@@ -16,6 +16,7 @@ const ICONS = {
     [STATES.PENDING]: 'drivesync-error-symbolic',
     [STATES.ERROR]: 'drivesync-error-symbolic',
     [STATES.DISCONNECTED]: 'drivesync-disconnected-symbolic',
+    [STATES.UNKNOWN]: 'drivesync-paused-symbolic',
 };
 
 function stateIcon(directory, state) {
@@ -90,6 +91,8 @@ class DriveSyncMenu extends QuickSettings.QuickMenuToggle {
 function healthIcon(health) {
     if (health === STATES.SYNCED)
         return 'object-select-symbolic';
+    if (health === STATES.UNKNOWN)
+        return 'dialog-question-symbolic';
     if (health === STATES.DISCONNECTED)
         return 'network-offline-symbolic';
     return 'dialog-warning-symbolic';

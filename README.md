@@ -87,7 +87,7 @@ If the extension does not appear, confirm the exact UUID directory, the installe
 
 ## Architecture and adapter contract
 
-`extension.js` renders the UI. `provider/dbusProvider.js` watches the production bus name, reads Desktop1 asynchronously without activation and consumes complete snapshots from PropertiesChanged. Revisions are scoped to each unique owner. `provider/presentation.js` maps public account evidence to conservative health indicators and distinguishes effective mutations from routine checks. It never calculates convergence.
+`extension.js` renders the UI. `provider/dbusProvider.js` watches the production bus name, reads Desktop1 asynchronously without activation and consumes complete snapshots from PropertiesChanged. Revisions are scoped to each unique owner. `provider/presentation.js` renders producer-supplied health independently of effective mutations. It never derives or aggregates health or convergence.
 
 See the [canonical contract](https://github.com/rafatosta/drivesync/blob/main/docs/DESKTOP_INTEGRATION.md).
 
@@ -102,7 +102,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Please report your GNOME Shell version, 
 ## Current limitations
 
 - GNOME Shell runtime tests are pending; compatibility with declared versions is not yet guaranteed.
-- Desktop1 does not expose the historical audit evidence used by the DriveSync Home card; unconfirmed health is shown conservatively.
+- The indicator expects an additive Desktop1 string field `health` at snapshot and account level: `healthy`, `pending`, or `needs-attention`. Until DriveSync supplies it, health is shown as unavailable; unknown values are handled identically. This consumer-side contract is provisional.
 - The hover tooltip and visuals need accessibility and layout testing.
 - Custom DriveSync symbolic icons are bundled; actual Shell rendering and theme recoloring still require runtime testing.
 - Live Shell integration, packaging and GNOME Extensions publication still require validation.
