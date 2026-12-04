@@ -1,5 +1,5 @@
 {
-  "uuid": "drivesync-indicator@rtosta.com",
+  "uuid": "drivesync@drivesync-org.github.io",
   "name": "DriveSync Indicator",
   "description": "Read-only GNOME Quick Settings integration for DriveSync",
   "shell-version": [
@@ -9,5 +9,5 @@
     "51"
   ],
   "version": 1,
-  "url": "https://github.com/rafatosta/drivesync-gnome-indicator"
+  "url": "https://github.com/drivesync-org/gnome-shell"
 }

@@ -1,4 +1,4 @@
-# Contributing to DriveSync GNOME Indicator
+# Contributing to DriveSync Indicator
 
 Thank you for contributing. This project is an **experimental GNOME Shell extension** until its interface has been validated.
 
@@ -19,8 +19,8 @@ Useful diagnostics:
 
 ```bash
 gnome-shell --version
-gnome-extensions info drivesync-indicator@rtosta.com
-journalctl --user -b | grep -iE 'gnome-shell|drivesync-indicator'
+gnome-extensions info drivesync@drivesync-org.github.io
+journalctl --user -b | grep -iE 'gnome-shell|drivesync'
 ```
 
 ## Code boundaries

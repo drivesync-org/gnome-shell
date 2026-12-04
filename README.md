@@ -1,4 +1,4 @@
-# DriveSync GNOME Indicator
+# DriveSync Indicator
 
 Experimental GNOME Shell extension that places a **DriveSync status icon alongside the native Quick Settings indicators**.
 
@@ -20,9 +20,9 @@ Experimental GNOME Shell extension that places a **DriveSync status icon alongsi
 ## Install from source (per user)
 
 ```bash
-git clone https://github.com/rafatosta/drivesync-gnome-indicator.git
-cd drivesync-gnome-indicator
-UUID=drivesync-indicator@rtosta.com
+git clone https://github.com/drivesync-org/gnome-shell.git
+cd gnome-shell
+UUID=drivesync@drivesync-org.github.io
 TARGET="$HOME/.local/share/gnome-shell/extensions/$UUID"
 mkdir -p "$TARGET"
 cp -r extension.js metadata.json stylesheet.css provider icons "$TARGET/"
@@ -31,8 +31,8 @@ cp -r extension.js metadata.json stylesheet.css provider icons "$TARGET/"
 **First install:** Log out and log back in (especially on Wayland) to allow GNOME Shell to discover the new extension. Then enable it:
 
 ```bash
-gnome-extensions enable drivesync-indicator@rtosta.com
-gnome-extensions info drivesync-indicator@rtosta.com
+gnome-extensions enable drivesync@drivesync-org.github.io
+gnome-extensions info drivesync@drivesync-org.github.io
 ```
 
 You can also enable it using the GNOME **Extensions** app. The indicator should appear in the same system grouping as the built-in Quick Settings indicators.
@@ -43,11 +43,20 @@ Start DriveSync, open Quick Settings and observe changes during synchronization.
 
 ## Update
 
+If migrating from the former UUID, disable and uninstall the old user-local extension first:
+
+```bash
+gnome-extensions disable drivesync-indicator@rtosta.com || true
+gnome-extensions uninstall drivesync-indicator@rtosta.com
+```
+
+Then follow the first-install instructions above and log out and back in. For an existing Git checkout, update its remote with `git remote set-url origin https://github.com/drivesync-org/gnome-shell.git`.
+
 From your local checkout, pull the latest version and reinstall its files:
 
 ```bash
 git pull --ff-only
-UUID=drivesync-indicator@rtosta.com
+UUID=drivesync@drivesync-org.github.io
 TARGET="$HOME/.local/share/gnome-shell/extensions/$UUID"
 gnome-extensions disable "$UUID" || true
 mkdir -p "$TARGET"
@@ -62,14 +71,14 @@ Log out/in if the Shell does not reload the updated code on your GNOME session.
 **Disable only** (keeps files):
 
 ```bash
-gnome-extensions disable drivesync-indicator@rtosta.com
+gnome-extensions disable drivesync@drivesync-org.github.io
 ```
 
 **Remove** the user-local installation:
 
 ```bash
-gnome-extensions disable drivesync-indicator@rtosta.com || true
-rm -rf "$HOME/.local/share/gnome-shell/extensions/drivesync-indicator@rtosta.com"
+gnome-extensions disable drivesync@drivesync-org.github.io || true
+rm -rf "$HOME/.local/share/gnome-shell/extensions/drivesync@drivesync-org.github.io"
 ```
 
 Log out and back in if the icon persists. These commands **do not uninstall DriveSync** or change its data.
@@ -79,8 +88,8 @@ Log out and back in if the icon persists. These commands **do not uninstall Driv
 ```bash
 gnome-shell --version
 gnome-extensions list
-gnome-extensions info drivesync-indicator@rtosta.com
-journalctl --user -b | grep -iE 'gnome-shell|drivesync-indicator'
+gnome-extensions info drivesync@drivesync-org.github.io
+journalctl --user -b | grep -iE 'gnome-shell|drivesync'
 ```
 
 If the extension does not appear, confirm the exact UUID directory, the installed paths (`extension.js`, `metadata.json`, `provider/dbusProvider.js`, `provider/presentation.js`, `icons/`), Shell version, and try a new login session.
