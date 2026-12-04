@@ -39,32 +39,38 @@ You can also enable it using the GNOME **Extensions** app. The indicator should 
 
 ## Test the live UI
 
-Start DriveSync, open Quick Settings and observe changes during synchronization. Quit DriveSync and verify that details clear; restart it and verify that the indicator reconnects. Toggle Share Synchronization Details and check that names disappear immediately when disabled.
+Start DriveSync, open Quick Settings and observe changes during synchronization. Quit DriveSync and verify that details clear; restart it and verify that the indicator reconnects. Toggle Share Synchronization Details in DriveSync preferences and verify that account names are replaced with generic account labels when sharing is disabled.
 
 ## Update
 
-If migrating from the former UUID, disable and uninstall the old user-local extension first:
+From your existing local checkout:
 
 ```bash
-gnome-extensions disable drivesync-indicator@rtosta.com || true
-gnome-extensions uninstall drivesync-indicator@rtosta.com
-```
-
-Then follow the first-install instructions above and log out and back in. For an existing Git checkout, update its remote with `git remote set-url origin https://github.com/drivesync-org/gnome-shell.git`.
-
-From your local checkout, pull the latest version and reinstall its files:
-
-```bash
+git remote set-url origin https://github.com/drivesync-org/gnome-shell.git
 git pull --ff-only
 UUID=drivesync@drivesync-org.github.io
 TARGET="$HOME/.local/share/gnome-shell/extensions/$UUID"
 gnome-extensions disable "$UUID" || true
 mkdir -p "$TARGET"
 cp -r extension.js metadata.json stylesheet.css provider icons "$TARGET/"
-gnome-extensions enable "$UUID"
 ```
 
-Log out/in if the Shell does not reload the updated code on your GNOME session.
+Log out and back in before enabling the extension again, so GNOME Shell loads the updated JavaScript modules:
+
+```bash
+gnome-extensions enable drivesync@drivesync-org.github.io
+```
+
+### Migration from the former UUID
+
+Only users of the old development installation need this one-time step:
+
+```bash
+gnome-extensions disable drivesync-indicator@rtosta.com || true
+gnome-extensions uninstall drivesync-indicator@rtosta.com
+```
+
+Then follow the installation instructions above (or the update procedure if you already have a checkout).
 
 ## Disable or remove
 
@@ -78,7 +84,7 @@ gnome-extensions disable drivesync@drivesync-org.github.io
 
 ```bash
 gnome-extensions disable drivesync@drivesync-org.github.io || true
-rm -rf "$HOME/.local/share/gnome-shell/extensions/drivesync@drivesync-org.github.io"
+gnome-extensions uninstall drivesync@drivesync-org.github.io
 ```
 
 Log out and back in if the icon persists. These commands **do not uninstall DriveSync** or change its data.
@@ -98,11 +104,11 @@ If the extension does not appear, confirm the exact UUID directory, the installe
 
 `extension.js` renders the UI. `provider/dbusProvider.js` watches the production bus name, reads Desktop1 asynchronously without activation and consumes complete snapshots from PropertiesChanged. Revisions are scoped to each unique owner. `provider/presentation.js` renders producer-supplied health independently of effective mutations. It never derives or aggregates health or convergence.
 
-See the [canonical contract](https://github.com/rafatosta/drivesync/blob/main/docs/DESKTOP_INTEGRATION.md).
+The consumer uses `com.rtosta.DriveSync.Desktop1` on the session bus and requires `ApiVersion = 1`. See the [DriveSync application repository](https://github.com/rafatosta/drivesync) for the producer implementation.
 
-## Development and release policy
+## Distribution
 
-The GNOME Extensions release ZIP is the primary distribution target. Debian, RPM and Arch packaging will be added and validated independently. The Fedora RPM package name is `gnome-shell-extension-drivesync`; RPM packaging is not yet implemented. Pull requests should validate the extension; pushes to `main` may create development artifacts; version tags will produce releases once CI workflows are ready. **No automated packaging or publishing pipeline is claimed in v0.1.**
+Installation from source is currently supported. Automated packaging and publishing are not implemented. The reserved Fedora RPM package name is `gnome-shell-extension-drivesync`.
 
 ## Contributing
 
@@ -110,9 +116,6 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Please report your GNOME Shell version, 
 
 ## Current limitations
 
-- GNOME Shell runtime tests are pending; compatibility with declared versions is not yet guaranteed.
-- The indicator expects an additive Desktop1 string field `health` at snapshot and account level: `healthy`, `pending`, or `needs-attention`. Until DriveSync supplies it, health is shown as unavailable; unknown values are handled identically. This consumer-side contract is provisional.
-- The hover tooltip and visuals need accessibility and layout testing.
-- Custom DriveSync symbolic icons are bundled; actual Shell rendering and theme recoloring still require runtime testing.
-- Live Shell integration, packaging and GNOME Extensions publication still require validation.
-
+- GNOME Shell versions 48–51 are declared in the metadata; runtime compatibility has not been fully verified.
+- Missing or unknown Desktop1 `health` values are displayed as unavailable. Recognized values are `healthy`, `pending`, and `needs-attention`.
+- GNOME Extensions publication and distribution packages are not yet available.
