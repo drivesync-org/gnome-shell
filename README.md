@@ -102,7 +102,7 @@ See the [canonical contract](https://github.com/rafatosta/drivesync/blob/main/do
 
 ## Development and release policy
 
-The GNOME Extensions release ZIP is the primary distribution target. Debian, RPM and Arch packaging will be added and validated independently. Pull requests should validate the extension; pushes to `main` may create development artifacts; version tags will produce releases once CI workflows are ready. **No automated packaging or publishing pipeline is claimed in v0.1.**
+The GNOME Extensions release ZIP is the primary distribution target. Debian, RPM and Arch packaging will be added and validated independently. The Fedora RPM package name is `gnome-shell-extension-drivesync`; RPM packaging is not yet implemented. Pull requests should validate the extension; pushes to `main` may create development artifacts; version tags will produce releases once CI workflows are ready. **No automated packaging or publishing pipeline is claimed in v0.1.**
 
 ## Contributing
 
