@@ -1,6 +1,6 @@
 {
   "uuid": "drivesync@drivesync-org.github.io",
-  "name": "DriveSync Indicator",
+  "name": "DriveSync GNOME Shell",
   "description": "Read-only GNOME Quick Settings integration for DriveSync",
   "shell-version": [
     "48",

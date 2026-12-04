@@ -1,4 +1,4 @@
-# DriveSync Indicator
+# DriveSync GNOME Shell
 
 Experimental GNOME Shell extension that places a **DriveSync status icon alongside the native Quick Settings indicators**.
 

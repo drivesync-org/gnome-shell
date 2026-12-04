@@ -1,4 +1,4 @@
-# Contributing to DriveSync Indicator
+# Contributing to DriveSync GNOME Shell
 
 Thank you for contributing. This project is an **experimental GNOME Shell extension** until its interface has been validated.
 
