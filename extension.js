@@ -7,7 +7,7 @@ import * as QuickSettings from 'resource:///org/gnome/shell/ui/quickSettings.js'
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import {DbusProvider} from './provider/dbusProvider.js';
-import {STATES} from './provider/presentation.js';
+import {STATES, disconnected} from './provider/presentation.js';
 
 const APP_ID = 'com.rtosta.DriveSync.desktop';
 const ICONS = {
@@ -35,6 +35,34 @@ function openDriveSync() {
     Main.notify('DriveSync', `Application not found: ${APP_ID}`);
 }
 
+// Keep the menu and hover popup on the same presentation path.
+function verticalBox(properties = {}) {
+    const box = new St.BoxLayout(properties);
+    if ('orientation' in box)
+        box.orientation = Clutter.Orientation.VERTICAL;
+    else
+        box.vertical = true;
+    return box;
+}
+
+function createHealthCard() {
+    const box = verticalBox({x_expand: true, style_class: 'drivesync-health-card'});
+    const icon = new St.Icon({icon_size: 32, x_align: Clutter.ActorAlign.CENTER});
+    const title = new St.Label({style_class: 'drivesync-health-title', x_align: Clutter.ActorAlign.CENTER});
+    const description = new St.Label({x_align: Clutter.ActorAlign.CENTER});
+    description.clutter_text.line_wrap = true;
+    box.add_child(icon);
+    box.add_child(title);
+    box.add_child(description);
+    return {box, icon, title, description};
+}
+
+function renderHealthCard(card, snapshot) {
+    card.icon.icon_name = healthIcon(snapshot.health);
+    card.title.text = snapshot.message;
+    card.description.text = snapshot.description;
+}
+
 const DriveSyncMenu = GObject.registerClass(
 class DriveSyncMenu extends QuickSettings.QuickMenuToggle {
     _init(directory) {
@@ -45,19 +73,8 @@ class DriveSyncMenu extends QuickSettings.QuickMenuToggle {
         this._directory = directory;
         this.menu.setHeader('view-refresh-symbolic', 'DriveSync', 'Synchronization status');
         const card = new PopupMenu.PopupBaseMenuItem({reactive: false});
-        const box = new St.BoxLayout({x_expand: true, style_class: 'drivesync-health-card'});
-        if ('orientation' in box)
-            box.orientation = Clutter.Orientation.VERTICAL;
-        else
-            box.vertical = true;
-        this._healthIcon = new St.Icon({icon_size: 32, x_align: Clutter.ActorAlign.CENTER});
-        this._healthTitle = new St.Label({style_class: 'drivesync-health-title', x_align: Clutter.ActorAlign.CENTER});
-        this._description = new St.Label({x_align: Clutter.ActorAlign.CENTER});
-        this._description.clutter_text.line_wrap = true;
-        box.add_child(this._healthIcon);
-        box.add_child(this._healthTitle);
-        box.add_child(this._description);
-        card.add_child(box);
+        this._healthCard = createHealthCard();
+        card.add_child(this._healthCard.box);
         this.menu.addMenuItem(card);
         this._activity = new PopupMenu.PopupMenuItem('Synchronizing changes…', {reactive: false});
         this.menu.addMenuItem(this._activity);
@@ -70,9 +87,7 @@ class DriveSyncMenu extends QuickSettings.QuickMenuToggle {
     render(snapshot) {
         this.gicon = stateIcon(this._directory, snapshot.state);
         this.subtitle = snapshot.state === STATES.SYNCING ? 'Synchronizing' : snapshot.message;
-        this._healthIcon.icon_name = healthIcon(snapshot.health);
-        this._healthTitle.text = snapshot.message;
-        this._description.text = snapshot.description;
+        renderHealthCard(this._healthCard, snapshot);
         this._activity.visible = snapshot.syncing;
         const key = JSON.stringify(snapshot.accounts);
         if (key !== this._accountKey) {
@@ -109,8 +124,25 @@ class DriveSyncIndicator extends QuickSettings.SystemIndicator {
         this._menuItem = new DriveSyncMenu(directory);
         this.quickSettingsItems.push(this._menuItem);
 
-        // The hover label is presentation only.
-        this._tooltip = new St.Label({style_class: 'dash-label', visible: false});
+        // The hover popup is presentation only and never intercepts pointer events.
+        this._tooltip = verticalBox({
+            style_class: 'dash-label drivesync-hover-popup',
+            visible: false, reactive: false,
+        });
+        const heading = new St.BoxLayout({style_class: 'drivesync-hover-heading'});
+        heading.add_child(new St.Icon({icon_name: 'view-refresh-symbolic', icon_size: 32,
+            y_align: Clutter.ActorAlign.CENTER}));
+        const headings = verticalBox({x_expand: true});
+        headings.add_child(new St.Label({text: 'DriveSync', style_class: 'drivesync-health-title'}));
+        headings.add_child(new St.Label({text: 'Synchronization status'}));
+        heading.add_child(headings);
+        this._tooltip.add_child(heading);
+        this._hoverHealthCard = createHealthCard();
+        this._tooltip.add_child(this._hoverHealthCard.box);
+        this._hoverActivity = new St.Label({text: 'Synchronizing changes…',
+            x_align: Clutter.ActorAlign.CENTER, visible: false});
+        this._tooltip.add_child(this._hoverActivity);
+        renderHealthCard(this._hoverHealthCard, disconnected());
         Main.uiGroup.add_child(this._tooltip);
         this._enterId = this._statusIcon.connect('enter-event', () => this._showTooltip());
         this._leaveId = this._statusIcon.connect('leave-event', () => this._tooltip.hide());
@@ -120,14 +152,26 @@ class DriveSyncIndicator extends QuickSettings.SystemIndicator {
     _showTooltip() {
         const [x, y] = this._statusIcon.get_transformed_position();
         const [width, height] = this._statusIcon.get_transformed_size();
-        this._tooltip.set_position(Math.max(0, Math.round(x + width / 2 - 100)), Math.round(y + height + 8));
+        const monitor = Main.layoutManager.findMonitorForActor(this._statusIcon);
+        const [, popupWidth] = this._tooltip.get_preferred_width(-1);
+        const [, popupHeight] = this._tooltip.get_preferred_height(popupWidth);
+        const left = monitor?.x ?? 0;
+        const top = monitor?.y ?? 0;
+        const right = monitor ? monitor.x + monitor.width : global.stage.width;
+        const bottom = monitor ? monitor.y + monitor.height : global.stage.height;
+        const popupX = Math.max(left, Math.min(right - popupWidth, x + (width - popupWidth) / 2));
+        const popupY = Math.max(top, Math.min(bottom - popupHeight, y + height + 8));
+        this._tooltip.set_position(Math.round(popupX), Math.round(popupY));
         this._tooltip.show();
     }
 
     _render(snapshot) {
         this._statusIcon.gicon = stateIcon(this._directory, snapshot.state);
         this._statusIcon.accessible_name = `DriveSync: ${snapshot.message}`;
-        this._tooltip.text = snapshot.state === STATES.SYNCING ? 'Synchronizing' : snapshot.message;
+        renderHealthCard(this._hoverHealthCard, snapshot);
+        this._hoverActivity.visible = snapshot.syncing;
+        if (this._tooltip.visible)
+            this._showTooltip();
         this._menuItem.render(snapshot);
     }
 
