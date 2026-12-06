@@ -1,2 +1,5 @@
 .drivesync-health-card { spacing: 8px; padding: 12px; border-radius: 12px; background-color: rgba(128,128,128,0.12); }
 .drivesync-health-title { font-weight: bold; }
+
+.drivesync-hover-popup { width: 320px; spacing: 12px; padding: 16px; border-radius: 24px; }
+.drivesync-hover-heading { spacing: 12px; }
