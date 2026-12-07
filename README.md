@@ -117,5 +117,5 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Please report your GNOME Shell version, 
 ## Current limitations
 
 - GNOME Shell versions 48–51 are declared in the metadata; runtime compatibility has not been fully verified.
-- Missing or unknown Desktop1 `health` values are displayed as unavailable. Recognized values are `healthy`, `pending`, and `needs-attention`.
+- Missing or unknown Desktop1 `health` values are displayed as unavailable. Recognized values are `healthy`, `checking`, `pending`, and `needs-attention`. Checking is neutral; active transfers show Synchronizing without hiding concrete problems.
 - GNOME Extensions publication and distribution packages are not yet available.

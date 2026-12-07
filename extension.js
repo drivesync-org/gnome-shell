@@ -13,6 +13,7 @@ const APP_ID = 'com.rtosta.DriveSync.desktop';
 const ICONS = {
     [STATES.SYNCED]: 'drivesync-synced-symbolic',
     [STATES.SYNCING]: 'drivesync-syncing-symbolic',
+    [STATES.CHECKING]: 'drivesync-syncing-symbolic',
     [STATES.PENDING]: 'drivesync-error-symbolic',
     [STATES.ERROR]: 'drivesync-error-symbolic',
     [STATES.DISCONNECTED]: 'drivesync-disconnected-symbolic',
@@ -58,7 +59,7 @@ function createHealthCard() {
 }
 
 function renderHealthCard(card, snapshot) {
-    card.icon.icon_name = healthIcon(snapshot.health);
+    card.icon.icon_name = healthIcon(snapshot.state);
     card.title.text = snapshot.message;
     card.description.text = snapshot.description;
 }
@@ -106,6 +107,8 @@ class DriveSyncMenu extends QuickSettings.QuickMenuToggle {
 function healthIcon(health) {
     if (health === STATES.SYNCED)
         return 'object-select-symbolic';
+    if (health === STATES.CHECKING || health === STATES.SYNCING)
+        return 'view-refresh-symbolic';
     if (health === STATES.UNKNOWN)
         return 'dialog-question-symbolic';
     if (health === STATES.DISCONNECTED)

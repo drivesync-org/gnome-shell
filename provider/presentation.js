@@ -1,6 +1,6 @@
 // Functional health and effective activity are independent presentation dimensions.
 export const STATES = Object.freeze({
-    SYNCED: 'synced', SYNCING: 'syncing', PENDING: 'pending',
+    SYNCED: 'synced', SYNCING: 'syncing', CHECKING: 'checking', PENDING: 'pending',
     ERROR: 'error', DISCONNECTED: 'disconnected', UNKNOWN: 'unknown',
 });
 const mutations = new Set(['sync.download', 'sync.upload', 'sync.create-folder',
@@ -8,6 +8,8 @@ const mutations = new Set(['sync.download', 'sync.upload', 'sync.create-folder',
 const effective = a => mutations.has(a?.kind) && a.state === 'running';
 const labels = {
     synced: ['Everything is in order', 'Synchronization is working normally.'],
+    checking: ['Checking files', 'DriveSync is checking synchronization.'],
+    syncing: ['Synchronizing', 'DriveSync is applying your changes.'],
     pending: ['Intervention required', 'There are issues that need to be resolved.'],
     error: ['Attention required', 'Synchronization could not be confirmed.'],
     disconnected: ['DriveSync unavailable', 'Open DriveSync to connect.'],
@@ -17,6 +19,7 @@ const labels = {
 function health(value) {
     switch (value) {
     case 'healthy': return STATES.SYNCED;
+    case 'checking': return STATES.CHECKING;
     case 'pending': return STATES.PENDING;
     case 'needs-attention': return STATES.ERROR;
     default: return STATES.UNKNOWN;
@@ -38,8 +41,10 @@ export function present(raw) {
     const syncing = [raw.featured, ...source.flatMap(a =>
         [a.featured, ...(Array.isArray(a.actions) ? a.actions : [])])].some(effective);
     const status = health(raw.health);
-    const [message, description] = labels[status];
-    // Unconfirmed health stays visible even while effective operations run.
-    return {health: status, state: status === STATES.SYNCED && syncing ? STATES.SYNCING : status,
+    // Concrete problems take precedence over activity; checking is neutral.
+    const state = syncing && [STATES.SYNCED, STATES.CHECKING].includes(status)
+        ? STATES.SYNCING : status;
+    const [message, description] = labels[state];
+    return {health: status, state,
         message, description, syncing, accounts};
 }
