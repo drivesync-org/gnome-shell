@@ -82,11 +82,23 @@ uses Podman and target Fedora dependencies. Artifacts, including the SRPM, appea
 in `dist/fedora-<target>/`. Stage new files before local builds; archives include
 tracked working-tree edits. All three CI targets must pass.
 
-`VERSION` is authoritative SemVer. Before a future release, update it and
-`metadata.json`'s `version-name`, increment GNOME's integer `version`, and update
-the spec version. Tags use `v<VERSION>`, for example `v0.1.0-alpha.1`.
-RPM prereleases use `~` (`0.1.0~alpha.1`), so stable versions upgrade correctly.
-Build metadata uses `+`; it must not be used to change package precedence.
+`VERSION` is authoritative SemVer. Prepare a future release from a clean `main`:
+
+```sh
+python3 scripts/release/prepare-release.py 0.1.0-alpha.2
+```
+
+Like DriveSync's release preparation tool, this command leaves editable files for
+review without staging, committing, tagging or pushing. It updates `VERSION`,
+`metadata.json`'s `version-name`, increments GNOME's integer `version`, updates the
+RPM spec version and resets its `Release` to `1%{?dist}`. It rejects existing local
+tags and versions that do not increase SemVer precedence, and restores release
+files if preparation fails. Review the diff and follow the commands it prints to
+validate, commit and publish the tag. Fetch remote tags before preparing if needed.
+
+Tags use `v<VERSION>`, for example `v0.1.0-alpha.2`. RPM prereleases use `~`
+(`0.1.0~alpha.2`), so stable versions upgrade correctly. Build metadata uses `+`;
+it does not change version precedence and cannot alone identify a newer release.
 
 The tag workflow validates the exact version, builds/tests all targets, submits
 one SRPM to `rafatosta/drivesync` for all three x86_64 chroots, waits for COPR,
