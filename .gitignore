@@ -12,3 +12,6 @@ build/
 *.rpm
 *.deb
 *.pkg.tar.*
+
+__pycache__/
+*.pyc

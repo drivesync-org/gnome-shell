@@ -1,25 +1,52 @@
 # DriveSync GNOME Shell
 
-Experimental GNOME Shell extension that places a **DriveSync status icon alongside the native Quick Settings indicators**.
+Optional, read-only DriveSync status in GNOME Quick Settings and the top bar.
+The production Flatpak synchronizes normally without this extension. Closing its
+window keeps status available while the background process runs. Quitting it
+clears accounts and shows **DriveSync unavailable**; restarting reconnects automatically.
 
-> Experimental live integration with DriveSync Desktop1 on the session bus. No simulated fallback.
+## Compatibility and installation
 
-## Features
+| Fedora target | GNOME Shell | Package |
+| --- | --- | --- |
+| 44 | 50 | `gnome-shell-extension-drivesync` (noarch) |
+| 45 | 51 | `gnome-shell-extension-drivesync` (noarch) |
+| Rawhide | 50–51 only | Experimental; newer Shell versions need validation |
 
-- Native GNOME Quick Settings `SystemIndicator`.
-- Global functional health, effective synchronization activity and per-account health indicators.
-- Compact Quick Settings menu without file names or transfer progress.
-- **Open DriveSync** action using the desktop application ID `com.rtosta.DriveSync.desktop`.
+Metadata accepts Shell 50 and 51. A successful package build does not establish
+live Shell compatibility on each release. KDE/Dolphin is outside this Alpha.
+Use the production `com.rtosta.DriveSync` Flatpak; the Devel bus is deliberately ignored.
 
-## Requirements
+```sh
+sudo dnf copr enable rafatosta/drivesync
+sudo dnf install gnome-shell-extension-drivesync
+```
 
-- GNOME Shell 48, 49, 50, or 51, as declared in `metadata.json` (**not yet runtime-verified**).
-- The `gnome-extensions` CLI for the commands below.
-- DriveSync production version exposing Desktop1; when stopped, the indicator shows disconnected.
+Packages become available after the first successful tagged COPR build. Alternatively,
+download the matching RPM and checksum from [GitHub Releases](https://github.com/drivesync-org/gnome-shell/releases).
+GitHub RPMs are unsigned; COPR supplies repository signing. Never disable signature
+checking globally. Avoid installing simultaneous user-local and system copies.
+
+Log out and back in after the first install or an update on Wayland. Then:
+
+```sh
+gnome-extensions enable drivesync@drivesync-org.github.io
+gnome-extensions info drivesync@drivesync-org.github.io
+```
+
+The GNOME **Extensions** application can also enable it. Basic health and generic
+account labels work without sharing details. In DriveSync → Preferences → Desktop
+Integration, **Share Synchronization Details** enables display names. That option
+also makes file names and native root paths available to other session applications;
+this indicator never displays file names or transfer percentages.
+
+Update with `sudo dnf upgrade`. Disable with `gnome-extensions disable drivesync@drivesync-org.github.io`.
+Remove with `sudo dnf remove gnome-shell-extension-drivesync`, then log out/in.
+These operations leave DriveSync and synchronized files intact.
 
 ## Install from source (per user)
 
-```bash
+```sh
 git clone https://github.com/drivesync-org/gnome-shell.git
 cd gnome-shell
 UUID=drivesync@drivesync-org.github.io
@@ -28,94 +55,66 @@ mkdir -p "$TARGET"
 cp -r extension.js metadata.json stylesheet.css provider icons "$TARGET/"
 ```
 
-**First install:** Log out and log back in (especially on Wayland) to allow GNOME Shell to discover the new extension. Then enable it:
+Log out/in and enable as above. To update, disable, `git pull --ff-only`, copy the
+files again and start a new login session. Remove this copy with `gnome-extensions
+uninstall drivesync@drivesync-org.github.io` before switching to the RPM.
 
-```bash
-gnome-extensions enable drivesync@drivesync-org.github.io
-gnome-extensions info drivesync@drivesync-org.github.io
-```
+## State and D-Bus contract
 
-You can also enable it using the GNOME **Extensions** app. The indicator should appear in the same system grouping as the built-in Quick Settings indicators.
+The provider watches `com.rtosta.DriveSync.Desktop`, object
+`/com/rtosta/DriveSync/Desktop`, interface `com.rtosta.DriveSync.Desktop1`,
+**ApiVersion = 0**. Calls are asynchronous and never activate DriveSync. Revisions
+are scoped to each bus owner; owner loss clears previous snapshots. Unsupported
+API versions remain unavailable. No account database or synchronization file is read.
+See the [producer contract](https://github.com/drivesync-org/drivesync/blob/main/docs/DESKTOP_INTEGRATION.md).
 
-## Test the live UI
+Health comes from the producer: `healthy`, `checking`, `pending`, `needs-attention`.
+Missing/unknown health stays unavailable. Checking is neutral. Running downloads,
+uploads, folder creation, moves, renames, trash and shortcut projection show
+**Synchronizing**; verification and waiting do not. Pending intervention and
+attention take precedence over activity. Account icons show functional health.
 
-Start DriveSync, open Quick Settings and observe changes during synchronization. Quit DriveSync and verify that details clear; restart it and verify that the indicator reconnects. Toggle Share Synchronization Details in DriveSync preferences and verify that account names are replaced with generic account labels when sharing is disabled.
+## Build and release
 
-## Update
+`make test` runs presentation, isolated D-Bus lifecycle and release identity tests.
+`make rpm FEDORA=44`, `make rpm FEDORA=45`, or `make rpm FEDORA=rawhide`
+uses Podman and target Fedora dependencies. Artifacts, including the SRPM, appear
+in `dist/fedora-<target>/`. Stage new files before local builds; archives include
+tracked working-tree edits. All three CI targets must pass.
 
-From your existing local checkout:
+`VERSION` is authoritative SemVer. Before a future release, update it and
+`metadata.json`'s `version-name`, increment GNOME's integer `version`, and update
+the spec version. Tags use `v<VERSION>`, for example `v0.1.0-alpha.1`.
+RPM prereleases use `~` (`0.1.0~alpha.1`), so stable versions upgrade correctly.
+Build metadata uses `+`; it must not be used to change package precedence.
 
-```bash
-git remote set-url origin https://github.com/drivesync-org/gnome-shell.git
-git pull --ff-only
-UUID=drivesync@drivesync-org.github.io
-TARGET="$HOME/.local/share/gnome-shell/extensions/$UUID"
-gnome-extensions disable "$UUID" || true
-mkdir -p "$TARGET"
-cp -r extension.js metadata.json stylesheet.css provider icons "$TARGET/"
-```
+The tag workflow validates the exact version, builds/tests all targets, submits
+one SRPM to `rafatosta/drivesync` for all three x86_64 chroots, waits for COPR,
+then creates a GitHub Release with RPMs, SRPMs and SHA256 checksums. SemVer
+prereleases are marked prerelease and never latest. Failed builds prevent publishing.
+An already completed COPR upload is not rolled back if a later release step fails.
 
-Log out and back in before enabling the extension again, so GNOME Shell loads the updated JavaScript modules:
+Repository administrators must create the GitHub environment `copr`, add
+`COPR_LOGIN` and `COPR_TOKEN` from a COPR API token authorized for that project,
+and allow intended release tags. `GITHUB_TOKEN` needs contents write only in the
+publish job. No credentials are stored in Git. Creating these files does not
+publish anything; no tag or release is required for ordinary branch CI.
 
-```bash
-gnome-extensions enable drivesync@drivesync-org.github.io
-```
+## Validation and troubleshooting
 
-### Migration from the former UUID
+With the production Flatpak, check initial absence, startup, routine checking,
+transfers, privacy changes, closing the window, quitting, restart, then extension
+disable/re-enable. Quitting must clear labels; absence must not launch DriveSync.
+Disabling/removing this extension must not interrupt synchronization.
 
-Only users of the old development installation need this one-time step:
-
-```bash
-gnome-extensions disable drivesync-indicator@rtosta.com || true
-gnome-extensions uninstall drivesync-indicator@rtosta.com
-```
-
-Then follow the installation instructions above (or the update procedure if you already have a checkout).
-
-## Disable or remove
-
-**Disable only** (keeps files):
-
-```bash
-gnome-extensions disable drivesync@drivesync-org.github.io
-```
-
-**Remove** the user-local installation:
-
-```bash
-gnome-extensions disable drivesync@drivesync-org.github.io || true
-gnome-extensions uninstall drivesync@drivesync-org.github.io
-```
-
-Log out and back in if the icon persists. These commands **do not uninstall DriveSync** or change its data.
-
-## Troubleshooting
-
-```bash
+```sh
 gnome-shell --version
-gnome-extensions list
 gnome-extensions info drivesync@drivesync-org.github.io
-journalctl --user -b | grep -iE 'gnome-shell|drivesync'
+journalctl --user -b --grep='drivesync|DriveSync'
 ```
 
-If the extension does not appear, confirm the exact UUID directory, the installed paths (`extension.js`, `metadata.json`, `provider/dbusProvider.js`, `provider/presentation.js`, `icons/`), Shell version, and try a new login session.
-
-## Architecture and adapter contract
-
-`extension.js` renders the UI. `provider/dbusProvider.js` watches the production bus name, reads Desktop1 asynchronously without activation and consumes complete snapshots from PropertiesChanged. Revisions are scoped to each unique owner. `provider/presentation.js` renders producer-supplied health independently of effective mutations. It never derives or aggregates health or convergence.
-
-The consumer uses `com.rtosta.DriveSync.Desktop1` on the session bus and requires `ApiVersion = 1`. See the [DriveSync application repository](https://github.com/rafatosta/drivesync) for the producer implementation.
-
-## Distribution
-
-Installation from source is currently supported. Automated packaging and publishing are not implemented. The reserved Fedora RPM package name is `gnome-shell-extension-drivesync`.
-
-## Contributing
-
-See [CONTRIBUTING.md](CONTRIBUTING.md). Please report your GNOME Shell version, distribution, steps to reproduce, expected/actual behavior, and logs without credentials or private file paths. Keep changes small and verifiable.
-
-## Current limitations
-
-- GNOME Shell versions 48–51 are declared in the metadata; runtime compatibility has not been fully verified.
-- Missing or unknown Desktop1 `health` values are displayed as unavailable. Recognized values are `healthy`, `checking`, `pending`, and `needs-attention`. Checking is neutral; active transfers show Synchronizing without hiding concrete problems.
-- GNOME Extensions publication and distribution packages are not yet available.
+Check the UUID, Shell version and new login session if undiscovered. `make live-test` observes the installed production Flatpak: start the observer,
+quit DriveSync normally, then start it within 60 seconds. It requires connection,
+cleared account details on owner loss and reconnection, without printing labels.
+Live GNOME Shell rendering needs a desktop session and is separate from the isolated tests.
+See [CONTRIBUTING.md](CONTRIBUTING.md).

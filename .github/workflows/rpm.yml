@@ -1,0 +1,28 @@
+name: Fedora RPM
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rpm:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        fedora: ['44', '45', 'rawhide']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Podman
+        run: sudo apt-get update && sudo apt-get install -y podman
+      - name: Build and test RPM
+        run: bash scripts/build.sh fedora ${{ matrix.fedora }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gnome-shell-extension-drivesync-fedora-${{ matrix.fedora }}
+          path: dist/fedora-${{ matrix.fedora }}/*.rpm
+          if-no-files-found: error

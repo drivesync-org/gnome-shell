@@ -46,4 +46,4 @@ Do not open network connections or read DriveSync local data from the D-Bus prov
 2. Validation of user-facing layout and accessibility.
 3. Reproducible source and distro packages (RPM, DEB and Arch), incrementally.
 
-The team will add CI and release packaging once each target is independently validated.
+Branch CI and SemVer tag release packaging cover Fedora 44, 45 and Rawhide. See README.md for the publication environment and live acceptance procedure.
