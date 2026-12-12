@@ -57,6 +57,13 @@ class PrepareReleaseTests(unittest.TestCase):
         self.git("add", ".")
         self.git("commit", "-m", "Fixture")
         self.head = self.git("rev-parse", "HEAD")
+        # Force stale stat-cache entries without changing tracked contents.
+        # Ordinary git status may refresh the index in this situation.
+        import os
+        for name in self.tool.FILES:
+            path = self.root / name
+            stat = path.stat()
+            os.utime(path, ns=(stat.st_atime_ns, stat.st_mtime_ns - 2_000_000_000))
         self.index = (self.root / ".git/index").read_bytes()
 
     def git(self, *args):

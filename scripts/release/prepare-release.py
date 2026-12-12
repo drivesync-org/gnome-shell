@@ -16,7 +16,8 @@ SPEC.loader.exec_module(validator)
 
 
 def git(root, *args):
-    return subprocess.check_output(["git", *args], cwd=root, text=True).strip()
+    # Read-only queries must not refresh the index stat cache.
+    return subprocess.check_output(["git", "--no-optional-locks", *args], cwd=root, text=True).strip()
 
 
 def version_key(version):
