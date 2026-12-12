@@ -34,5 +34,6 @@ mkdir -p %{buildroot}%{_datadir}/gnome-shell/extensions/%{uuid}
 cp -r extension.js metadata.json stylesheet.css provider icons %{buildroot}%{_datadir}/gnome-shell/extensions/%{uuid}/
 
 %files
+%license LICENSE
 %doc README.md CONTRIBUTING.md
 %{_datadir}/gnome-shell/extensions/%{uuid}/
