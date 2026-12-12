@@ -6,8 +6,8 @@
     "50",
     "51"
   ],
-  "version": 1,
+  "version": 2,
   "url": "https://github.com/drivesync-org/gnome-shell",
-  "version-name": "0.1.0-alpha.1",
+  "version-name": "0.1.0-alpha.2",
   "gettext-domain": "drivesync-gnome-shell"
 }
