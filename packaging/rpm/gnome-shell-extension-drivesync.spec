@@ -10,6 +10,7 @@ BuildArch: noarch
 BuildRequires: (glibc-langpack-en or glibc-all-langpacks)
 BuildRequires: gettext
 BuildRequires: make
+BuildRequires: git-core
 BuildRequires: nodejs
 BuildRequires: python3
 BuildRequires: gjs
