@@ -85,7 +85,7 @@ export class DbusProvider {
                     const [properties] = connection.call_finish(result).recursiveUnpack();
                     if (generation !== this._generation)
                         return;
-                    if (properties.ApiVersion !== 1) {
+                    if (properties.ApiVersion !== 0) {
                         this._reset();
                         return;
                     }
