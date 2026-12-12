@@ -26,13 +26,13 @@ console.log('Presentation tests passed');
 
 // Follow the user-visible operation sequence through startup and recovery.
 const sequence = [
-    [{health:'checking'}, 'checking', 'Checking files'],
+    [{health:'checking'}, 'checking', 'Verifying synchronization'],
     [{health:'checking', featured:{kind:'sync.download', state:'running'}}, 'syncing', 'Synchronizing'],
     [{health:'healthy', featured:{kind:'sync.upload', state:'running'}}, 'syncing', 'Synchronizing'],
-    [{health:'pending', featured:{kind:'sync.upload', state:'running'}}, 'pending', 'Intervention required'],
+    [{health:'pending', featured:{kind:'sync.upload', state:'running'}}, 'pending', 'Synchronization pending'],
     [{health:'needs-attention'}, 'error', 'Attention required'],
-    [{health:'checking'}, 'checking', 'Checking files'],
-    [{health:'healthy'}, 'synced', 'Everything is in order'],
+    [{health:'checking'}, 'checking', 'Verifying synchronization'],
+    [{health:'healthy'}, 'synced', 'Synchronized'],
 ];
 for (const [snapshot, state, message] of sequence) {
     const result = present({...raw, ...snapshot});
@@ -42,5 +42,5 @@ for (const [snapshot, state, message] of sequence) {
 const checking = present({health:'checking', accounts:[{health:'checking'}]});
 assert.equal(checking.accounts[0].health, 'checking');
 assert.equal(present({...raw, accounts:[{...account, actions:[{kind:'sync.download', state:'running'}]}]}).message, 'Synchronizing');
-assert.equal(present({...raw, featured:{kind:'sync.download', state:'completed'}}).message, 'Everything is in order');
+assert.equal(present({...raw, featured:{kind:'sync.download', state:'completed'}}).message, 'Synchronized');
 console.log('Operation transition tests passed');

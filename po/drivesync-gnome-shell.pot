@@ -1,0 +1,100 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the drivesync-gnome-shell package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: drivesync-gnome-shell\n"
+"Report-Msgid-Bugs-To: https://github.com/drivesync-org/gnome-shell/issues\n"
+"POT-Creation-Date: 2026-12-12 00:00-0300\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: extension.js:36
+#, javascript-format
+msgid "Application not found: %s"
+msgstr ""
+
+#: extension.js:71
+msgid "Loading status…"
+msgstr ""
+
+#: extension.js:75 extension.js:140
+msgid "Synchronization status"
+msgstr ""
+
+#: extension.js:80 extension.js:145
+msgid "Synchronizing changes…"
+msgstr ""
+
+#: extension.js:85
+msgid "Open DriveSync"
+msgstr ""
+
+#: extension.js:90 provider/presentation.js:13
+msgid "Synchronizing"
+msgstr ""
+
+#: provider/presentation.js:11
+msgid "Synchronized"
+msgstr ""
+
+#: provider/presentation.js:11
+msgid "Synchronization is working normally."
+msgstr ""
+
+#: provider/presentation.js:12
+msgid "Verifying synchronization"
+msgstr ""
+
+#: provider/presentation.js:12
+msgid "Waiting for synchronization verification."
+msgstr ""
+
+#: provider/presentation.js:13
+msgid "DriveSync is applying your changes."
+msgstr ""
+
+#: provider/presentation.js:14
+msgid "Synchronization pending"
+msgstr ""
+
+#: provider/presentation.js:14
+msgid "There are issues that need to be resolved."
+msgstr ""
+
+#: provider/presentation.js:15
+msgid "Attention required"
+msgstr ""
+
+#: provider/presentation.js:15
+msgid "Synchronization could not be confirmed."
+msgstr ""
+
+#: provider/presentation.js:16
+msgid "DriveSync unavailable"
+msgstr ""
+
+#: provider/presentation.js:16
+msgid "Open DriveSync to connect."
+msgstr ""
+
+#: provider/presentation.js:17
+msgid "Health unavailable"
+msgstr ""
+
+#: provider/presentation.js:17
+msgid "DriveSync does not provide synchronization health."
+msgstr ""
+
+#: provider/presentation.js:44
+#, javascript-format
+msgid "Account %d"
+msgstr ""

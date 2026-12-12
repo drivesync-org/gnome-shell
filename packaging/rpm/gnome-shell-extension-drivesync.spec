@@ -7,6 +7,9 @@ License: GPL-3.0-or-later
 URL: https://github.com/drivesync-org/gnome-shell
 Source0: %{name}-%{version}.tar.gz
 BuildArch: noarch
+BuildRequires: (glibc-langpack-en or glibc-all-langpacks)
+BuildRequires: gettext
+BuildRequires: make
 BuildRequires: nodejs
 BuildRequires: python3
 BuildRequires: gjs
@@ -22,16 +25,19 @@ DriveSync is not required to install or load the extension.
 %autosetup
 
 %build
-# JavaScript sources are installed without transpilation.
+make translations
 
 %check
+msgcmp po/pt_BR.po po/drivesync-gnome-shell.pot
 node --experimental-default-type=module tests/presentation.mjs
 GIO_USE_VFS=local dbus-run-session -- gjs -m tests/dbus.js
+LANGUAGE=pt_BR LC_ALL=en_US.UTF-8 gjs -m tests/translations.js
+LANGUAGE=en_US LC_ALL=en_US.UTF-8 gjs -m tests/translations.js
 python3 -m unittest discover -s tests -p 'test_release.py'
 
 %install
 mkdir -p %{buildroot}%{_datadir}/gnome-shell/extensions/%{uuid}
-cp -r extension.js metadata.json stylesheet.css provider icons %{buildroot}%{_datadir}/gnome-shell/extensions/%{uuid}/
+cp -r extension.js metadata.json stylesheet.css provider icons locale %{buildroot}%{_datadir}/gnome-shell/extensions/%{uuid}/
 
 %files
 %license LICENSE

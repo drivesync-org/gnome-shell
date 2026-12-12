@@ -52,12 +52,23 @@ cd gnome-shell
 UUID=drivesync@drivesync-org.github.io
 TARGET="$HOME/.local/share/gnome-shell/extensions/$UUID"
 mkdir -p "$TARGET"
-cp -r extension.js metadata.json stylesheet.css provider icons "$TARGET/"
+make translations
+cp -r extension.js metadata.json stylesheet.css provider icons locale "$TARGET/"
 ```
 
 Log out/in and enable as above. To update, disable, `git pull --ff-only`, copy the
 files again and start a new login session. Remove this copy with `gnome-extensions
 uninstall drivesync@drivesync-org.github.io` before switching to the RPM.
+
+## Translations
+
+Brazilian Portuguese (`pt_BR`) is selected automatically from the desktop language.
+Other languages use the English source messages. Account names shared by DriveSync
+are preserved. Install gettext to build from source, then run `make translations`
+and include `locale/` when installing or updating the extension.
+
+Edit `po/pt_BR.po` and run `make test` to validate translations. Update the template
+with `xgettext --language=JavaScript --from-code=UTF-8 --keyword=_ -o po/drivesync-gnome-shell.pot extension.js provider/presentation.js`.
 
 ## State and D-Bus contract
 

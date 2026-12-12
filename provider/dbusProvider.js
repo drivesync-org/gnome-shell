@@ -9,9 +9,10 @@ const PROPS = 'org.freedesktop.DBus.Properties';
 
 // Watch the well-known name, but address requests and signals to its unique owner.
 export class DbusProvider {
-    constructor() {
+    constructor(gettext = text => text) {
+        this._gettext = gettext;
         this._listeners = new Set();
-        this._snapshot = disconnected();
+        this._snapshot = disconnected(this._gettext);
         this._generation = 0;
         this._watch = Gio.bus_watch_name(Gio.BusType.SESSION, NAME,
             Gio.BusNameWatcherFlags.NONE,
@@ -40,7 +41,7 @@ export class DbusProvider {
         this._bus = null;
         this._cancel = null;
         this._revision = null;
-        this._publish(disconnected());
+        this._publish(disconnected(this._gettext));
     }
 
     _appeared(bus, owner) {
@@ -58,7 +59,7 @@ export class DbusProvider {
                 (this._revision !== null && revision <= this._revision))
                 return;
             this._revision = revision;
-            this._publish(present(raw));
+            this._publish(present(raw, this._gettext));
         };
         this._signal = bus.signal_subscribe(owner, PROPS, 'PropertiesChanged',
             PATH, IFACE, Gio.DBusSignalFlags.NONE,
