@@ -13,84 +13,27 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
-#: extension.js:36
+#: extension.js:20
 #, javascript-format
 msgid "Application not found: %s"
 msgstr "Aplicativo não encontrado: %s"
 
-#: extension.js:71
-msgid "Loading status…"
-msgstr "Carregando status…"
-
-#: extension.js:75 extension.js:140
-msgid "Synchronization status"
-msgstr "Status da sincronização"
-
-#: extension.js:80 extension.js:145
-msgid "Synchronizing changes…"
-msgstr "Sincronizando alterações…"
-
-#: extension.js:85
+#: extension.js:70
 msgid "Open DriveSync"
 msgstr "Abrir DriveSync"
 
-#: extension.js:90 provider/presentation.js:13
-msgid "Synchronizing"
-msgstr "Sincronizando"
-
-#: provider/presentation.js:11
-msgid "Synchronized"
-msgstr "Sincronizado"
-
-#: provider/presentation.js:11
-msgid "Synchronization is working normally."
-msgstr "A sincronização está funcionando normalmente."
-
-#: provider/presentation.js:12
-msgid "Verifying synchronization"
-msgstr "Verificando sincronização"
-
-#: provider/presentation.js:12
-msgid "Waiting for synchronization verification."
-msgstr "Aguardando a verificação da sincronização."
-
-#: provider/presentation.js:13
-msgid "DriveSync is applying your changes."
-msgstr "O DriveSync está aplicando suas alterações."
-
-#: provider/presentation.js:14
-msgid "Synchronization pending"
-msgstr "Sincronização pendente"
-
-#: provider/presentation.js:14
-msgid "There are issues that need to be resolved."
-msgstr "Existem pendências que precisam ser resolvidas."
-
-#: provider/presentation.js:15
-msgid "Attention required"
-msgstr "Atenção necessária"
-
-#: provider/presentation.js:15
-msgid "Synchronization could not be confirmed."
-msgstr "Não foi possível confirmar a sincronização."
-
-#: provider/presentation.js:16
+#: provider/snapshot.js:50
 msgid "DriveSync unavailable"
 msgstr "DriveSync indisponível"
 
-#: provider/presentation.js:16
+#: provider/snapshot.js:51
 msgid "Open DriveSync to connect."
 msgstr "Abra o DriveSync para conectar."
 
-#: provider/presentation.js:17
-msgid "Health unavailable"
-msgstr "Estado da sincronização indisponível"
+#: provider/snapshot.js:55
+msgid "Incompatible DriveSync version"
+msgstr "Versão incompatível do DriveSync"
 
-#: provider/presentation.js:17
-msgid "DriveSync does not provide synchronization health."
-msgstr "O DriveSync não informa o estado da sincronização."
-
-#: provider/presentation.js:44
-#, javascript-format
-msgid "Account %d"
-msgstr "Conta %d"
+#: provider/snapshot.js:56
+msgid "Update DriveSync and this extension to compatible versions."
+msgstr "Atualize o DriveSync e esta extensão para versões compatíveis."

@@ -7,25 +7,9 @@ import * as QuickSettings from 'resource:///org/gnome/shell/ui/quickSettings.js'
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {Extension, gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 import {DbusProvider} from './provider/dbusProvider.js';
-import {STATES, disconnected, stateLabel} from './provider/presentation.js';
+import {unavailable} from './provider/snapshot.js';
 
 const APP_ID = 'com.rtosta.DriveSync.desktop';
-const ICONS = {
-    [STATES.SYNCED]: 'drivesync-synced-symbolic',
-    [STATES.SYNCING]: 'drivesync-syncing-symbolic',
-    [STATES.CHECKING]: 'drivesync-syncing-symbolic',
-    [STATES.PENDING]: 'drivesync-error-symbolic',
-    [STATES.ERROR]: 'drivesync-error-symbolic',
-    [STATES.DISCONNECTED]: 'drivesync-disconnected-symbolic',
-    [STATES.UNKNOWN]: 'drivesync-paused-symbolic',
-};
-
-function stateIcon(directory, state) {
-    const name = ICONS[state];
-    if (!name)
-        return new Gio.ThemedIcon({name: 'dialog-question-symbolic'});
-    return new Gio.FileIcon({file: directory.get_child('icons').get_child('hicolor').get_child('scalable').get_child('status').get_child(`${name}.svg`)});
-}
 
 function openDriveSync() {
     const app = Gio.DesktopAppInfo.new(APP_ID);
@@ -36,7 +20,6 @@ function openDriveSync() {
     Main.notify('DriveSync', _('Application not found: %s').format(APP_ID));
 }
 
-// Keep the menu and hover popup on the same presentation path.
 function verticalBox(properties = {}) {
     const box = new St.BoxLayout(properties);
     if ('orientation' in box)
@@ -46,39 +29,41 @@ function verticalBox(properties = {}) {
     return box;
 }
 
-function createHealthCard() {
-    const box = verticalBox({x_expand: true, style_class: 'drivesync-health-card'});
-    const icon = new St.Icon({icon_size: 32, x_align: Clutter.ActorAlign.CENTER});
-    const title = new St.Label({style_class: 'drivesync-health-title', x_align: Clutter.ActorAlign.CENTER});
-    const description = new St.Label({x_align: Clutter.ActorAlign.CENTER});
-    description.clutter_text.line_wrap = true;
-    box.add_child(icon);
-    box.add_child(title);
-    box.add_child(description);
-    return {box, icon, title, description};
+function label(text, styleClass) {
+    const actor = new St.Label({text, x_expand: true, style_class: styleClass});
+    actor.clutter_text.line_wrap = true;
+    return actor;
 }
 
-function renderHealthCard(card, snapshot) {
-    card.icon.icon_name = healthIcon(snapshot.state);
-    card.title.text = snapshot.message;
-    card.description.text = snapshot.description;
+// Every view renders published cards unchanged. Views differ only in layout
+// and in how many of the published fields they show.
+function cardRow(status, title, subtitles, iconSize) {
+    const row = new St.BoxLayout({x_expand: true, style_class: 'drivesync-card-row'});
+    row.add_child(new St.Icon({icon_name: status.icon, icon_size: iconSize,
+        y_align: Clutter.ActorAlign.START, style_class: `drivesync-tone-${status.tone}`}));
+    const text = verticalBox({x_expand: true});
+    text.add_child(label(title, 'drivesync-card-title'));
+    for (const subtitle of subtitles.filter(Boolean))
+        text.add_child(label(subtitle, 'drivesync-card-subtitle'));
+    row.add_child(text);
+    return row;
+}
+
+const homeRow = (home, iconSize) => cardRow(home, home.title, [home.description], iconSize);
+
+function accountRow(account, iconSize, detailed) {
+    return cardRow(account, account.name,
+        [account.title, detailed ? account.description : null, account.provider], iconSize);
 }
 
 const DriveSyncMenu = GObject.registerClass(
 class DriveSyncMenu extends QuickSettings.QuickMenuToggle {
-    _init(directory) {
-        super._init({
-            title: 'DriveSync', subtitle: _('Loading status…'),
-            gicon: stateIcon(directory, STATES.DISCONNECTED), toggleMode: false,
-        });
-        this._directory = directory;
-        this.menu.setHeader('view-refresh-symbolic', 'DriveSync', _('Synchronization status'));
-        const card = new PopupMenu.PopupBaseMenuItem({reactive: false});
-        this._healthCard = createHealthCard();
-        card.add_child(this._healthCard.box);
-        this.menu.addMenuItem(card);
-        this._activity = new PopupMenu.PopupMenuItem(_('Synchronizing changes…'), {reactive: false});
-        this.menu.addMenuItem(this._activity);
+    _init() {
+        super._init({title: 'DriveSync', toggleMode: false});
+        const home = new PopupMenu.PopupBaseMenuItem({reactive: false});
+        this._home = verticalBox({x_expand: true, style_class: 'drivesync-home-card'});
+        home.add_child(this._home);
+        this.menu.addMenuItem(home);
         this._accounts = new PopupMenu.PopupMenuSection();
         this.menu.addMenuItem(this._accounts);
         this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
@@ -86,103 +71,81 @@ class DriveSyncMenu extends QuickSettings.QuickMenuToggle {
     }
 
     render(snapshot) {
-        this.gicon = stateIcon(this._directory, snapshot.state);
-        this.subtitle = snapshot.state === STATES.SYNCING ? _('Synchronizing') : snapshot.message;
-        renderHealthCard(this._healthCard, snapshot);
-        this._activity.visible = snapshot.syncing;
-        const key = JSON.stringify(snapshot.accounts);
-        if (key !== this._accountKey) {
-            this._accountKey = key;
-            this._accounts.removeAll();
-            for (const account of snapshot.accounts) {
-                const row = new PopupMenu.PopupMenuItem(account.label, {reactive: false});
-                row.add_child(new St.Icon({icon_name: healthIcon(account.health),
-                    style_class: 'popup-menu-icon', accessible_name: stateLabel(account.health, _)}));
-                this._accounts.addMenuItem(row);
-            }
+        this.icon_name = snapshot.home.icon;
+        this.subtitle = snapshot.home.title;
+        this.menu.setHeader(snapshot.home.icon, 'DriveSync', snapshot.home.title);
+        this._home.destroy_all_children();
+        this._home.add_child(homeRow(snapshot.home, 32));
+        this._accounts.removeAll();
+        for (const account of snapshot.accounts) {
+            const item = new PopupMenu.PopupBaseMenuItem({reactive: false});
+            item.add_child(accountRow(account, 24, true));
+            this._accounts.addMenuItem(item);
         }
     }
 });
 
-function healthIcon(health) {
-    if (health === STATES.SYNCED)
-        return 'object-select-symbolic';
-    if (health === STATES.CHECKING || health === STATES.SYNCING)
-        return 'view-refresh-symbolic';
-    if (health === STATES.UNKNOWN)
-        return 'dialog-question-symbolic';
-    if (health === STATES.DISCONNECTED)
-        return 'network-offline-symbolic';
-    return 'dialog-warning-symbolic';
-}
-
 const DriveSyncIndicator = GObject.registerClass(
 class DriveSyncIndicator extends QuickSettings.SystemIndicator {
-    _init(provider, directory) {
+    _init(provider) {
         super._init();
         this._statusIcon = this._addIndicator();
-        this._directory = directory;
-        this._statusIcon.gicon = stateIcon(directory, STATES.DISCONNECTED);
-        this._statusIcon.accessible_name = 'DriveSync';
-        this._menuItem = new DriveSyncMenu(directory);
+        this._menuItem = new DriveSyncMenu();
         this.quickSettingsItems.push(this._menuItem);
 
-        // The hover popup is presentation only and never intercepts pointer events.
-        this._tooltip = verticalBox({
-            style_class: 'dash-label drivesync-hover-popup',
-            visible: false, reactive: false,
-        });
-        const heading = new St.BoxLayout({style_class: 'drivesync-hover-heading'});
-        heading.add_child(new St.Icon({icon_name: 'view-refresh-symbolic', icon_size: 32,
-            y_align: Clutter.ActorAlign.CENTER}));
-        const headings = verticalBox({x_expand: true});
-        headings.add_child(new St.Label({text: 'DriveSync', style_class: 'drivesync-health-title'}));
-        headings.add_child(new St.Label({text: _('Synchronization status')}));
-        heading.add_child(headings);
-        this._tooltip.add_child(heading);
-        this._hoverHealthCard = createHealthCard();
-        this._tooltip.add_child(this._hoverHealthCard.box);
-        this._hoverActivity = new St.Label({text: _('Synchronizing changes…'),
-            x_align: Clutter.ActorAlign.CENTER, visible: false});
-        this._tooltip.add_child(this._hoverActivity);
-        renderHealthCard(this._hoverHealthCard, disconnected(_));
-        Main.uiGroup.add_child(this._tooltip);
-        this._enterId = this._statusIcon.connect('enter-event', () => this._showTooltip());
-        this._leaveId = this._statusIcon.connect('leave-event', () => this._tooltip.hide());
+        // Panel status icons are not reactive: hover is tracked on the indicator box.
+        this.reactive = true;
+        this.track_hover = true;
+        // The hover popup is passive and never intercepts pointer events.
+        this._popup = verticalBox({style_class: 'dash-label drivesync-hover-popup',
+            visible: false, reactive: false});
+        Main.uiGroup.add_child(this._popup);
+        this._quickSettings = Main.panel.statusArea.quickSettings;
+        this._hoverId = this.connect('notify::hover', () => this._syncPopup());
+        this._menuId = this._quickSettings.menu.connect('open-state-changed',
+            () => this._syncPopup());
+        this._render(unavailable(_));
         this._unsubscribe = provider.subscribe(snapshot => this._render(snapshot));
     }
 
-    _showTooltip() {
-        const [x, y] = this._statusIcon.get_transformed_position();
-        const [width, height] = this._statusIcon.get_transformed_size();
-        const monitor = Main.layoutManager.findMonitorForActor(this._statusIcon);
-        const [, popupWidth] = this._tooltip.get_preferred_width(-1);
-        const [, popupHeight] = this._tooltip.get_preferred_height(popupWidth);
+    _syncPopup() {
+        if (!this.hover || this._quickSettings.menu.isOpen || !this.is_mapped()) {
+            this._popup.hide();
+            return;
+        }
+        const [x, y] = this.get_transformed_position();
+        const [width, height] = this.get_transformed_size();
+        const monitor = Main.layoutManager.findMonitorForActor(this);
+        const [, popupWidth] = this._popup.get_preferred_width(-1);
+        const [, popupHeight] = this._popup.get_preferred_height(popupWidth);
         const left = monitor?.x ?? 0;
         const top = monitor?.y ?? 0;
         const right = monitor ? monitor.x + monitor.width : global.stage.width;
         const bottom = monitor ? monitor.y + monitor.height : global.stage.height;
         const popupX = Math.max(left, Math.min(right - popupWidth, x + (width - popupWidth) / 2));
         const popupY = Math.max(top, Math.min(bottom - popupHeight, y + height + 8));
-        this._tooltip.set_position(Math.round(popupX), Math.round(popupY));
-        this._tooltip.show();
+        this._popup.set_position(Math.round(popupX), Math.round(popupY));
+        Main.uiGroup.set_child_above_sibling(this._popup, null);
+        this._popup.show();
     }
 
     _render(snapshot) {
-        this._statusIcon.gicon = stateIcon(this._directory, snapshot.state);
-        this._statusIcon.accessible_name = `DriveSync: ${snapshot.message}`;
-        renderHealthCard(this._hoverHealthCard, snapshot);
-        this._hoverActivity.visible = snapshot.syncing;
-        if (this._tooltip.visible)
-            this._showTooltip();
+        this._statusIcon.icon_name = snapshot.home.icon;
+        this._statusIcon.accessible_name = `DriveSync: ${snapshot.home.title}`;
+        this._popup.destroy_all_children();
+        this._popup.add_child(homeRow(snapshot.home, 24));
+        for (const account of snapshot.accounts)
+            this._popup.add_child(accountRow(account, 16, false));
         this._menuItem.render(snapshot);
+        if (this._popup.visible)
+            this._syncPopup();
     }
 
     destroy() {
         this._unsubscribe?.();
-        this._statusIcon.disconnect(this._enterId);
-        this._statusIcon.disconnect(this._leaveId);
-        this._tooltip.destroy();
+        this.disconnect(this._hoverId);
+        this._quickSettings.menu.disconnect(this._menuId);
+        this._popup.destroy();
         this.quickSettingsItems.forEach(item => item.destroy());
         super.destroy();
     }
@@ -191,7 +154,7 @@ class DriveSyncIndicator extends QuickSettings.SystemIndicator {
 export default class DriveSyncExtension extends Extension {
     enable() {
         this._provider = new DbusProvider(_);
-        this._indicator = new DriveSyncIndicator(this._provider, this.dir);
+        this._indicator = new DriveSyncIndicator(this._provider);
         Main.panel.statusArea.quickSettings.addExternalIndicator(this._indicator);
     }
 

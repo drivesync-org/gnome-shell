@@ -1,6 +1,6 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
-import {present, disconnected} from './presentation.js';
+import {parse, unavailable, incompatible} from './snapshot.js';
 
 const NAME = 'com.rtosta.DriveSync.Desktop';
 const PATH = '/com/rtosta/DriveSync/Desktop';
@@ -12,7 +12,7 @@ export class DbusProvider {
     constructor(gettext = text => text) {
         this._gettext = gettext;
         this._listeners = new Set();
-        this._snapshot = disconnected(this._gettext);
+        this._snapshot = unavailable(this._gettext);
         this._generation = 0;
         this._watch = Gio.bus_watch_name(Gio.BusType.SESSION, NAME,
             Gio.BusNameWatcherFlags.NONE,
@@ -32,7 +32,7 @@ export class DbusProvider {
             callback(snapshot);
     }
 
-    _reset() {
+    _reset(snapshot = unavailable(this._gettext)) {
         ++this._generation;
         this._cancel?.cancel();
         if (this._signal)
@@ -41,7 +41,7 @@ export class DbusProvider {
         this._bus = null;
         this._cancel = null;
         this._revision = null;
-        this._publish(disconnected(this._gettext));
+        this._publish(snapshot);
     }
 
     _appeared(bus, owner) {
@@ -59,7 +59,7 @@ export class DbusProvider {
                 (this._revision !== null && revision <= this._revision))
                 return;
             this._revision = revision;
-            this._publish(present(raw, this._gettext));
+            this._publish(parse(raw) ?? incompatible(this._gettext));
         };
         this._signal = bus.signal_subscribe(owner, PROPS, 'PropertiesChanged',
             PATH, IFACE, Gio.DBusSignalFlags.NONE,
@@ -87,7 +87,8 @@ export class DbusProvider {
                     if (generation !== this._generation)
                         return;
                     if (properties.ApiVersion !== 0) {
-                        this._reset();
+                        // Stays incompatible until the bus owner changes.
+                        this._reset(incompatible(this._gettext));
                         return;
                     }
                     ready = true;

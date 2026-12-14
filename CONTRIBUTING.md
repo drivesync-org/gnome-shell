@@ -25,10 +25,14 @@ journalctl --user -b | grep -iE 'gnome-shell|drivesync'
 
 ## Code boundaries
 
-- `extension.js`: presentation, lifecycle, GNOME Shell integration.
+- `extension.js`: layout of the panel icon, hover popup and Quick Settings menu, lifecycle.
 - `provider/dbusProvider.js`: read-only session bus subscription.
-- `provider/presentation.js`: pure presentation mapping.
-- `stylesheet.css`: menu styling.
+- `provider/snapshot.js`: snapshot validation and local unavailable/incompatible fallbacks.
+- `stylesheet.css`: menu and popup styling.
+
+DriveSync publishes the Home cards (texts, translations, icons and tone). Render them
+unchanged; never classify synchronization states, map states to icons or compose
+status messages in the extension.
 
 Do not open network connections or read DriveSync local data from the D-Bus provider. Avoid polling when a signal or callback can be used.
 

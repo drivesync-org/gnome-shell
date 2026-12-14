@@ -17,84 +17,27 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: extension.js:36
+#: extension.js:20
 #, javascript-format
 msgid "Application not found: %s"
 msgstr ""
 
-#: extension.js:71
-msgid "Loading status…"
-msgstr ""
-
-#: extension.js:75 extension.js:140
-msgid "Synchronization status"
-msgstr ""
-
-#: extension.js:80 extension.js:145
-msgid "Synchronizing changes…"
-msgstr ""
-
-#: extension.js:85
+#: extension.js:70
 msgid "Open DriveSync"
 msgstr ""
 
-#: extension.js:90 provider/presentation.js:13
-msgid "Synchronizing"
-msgstr ""
-
-#: provider/presentation.js:11
-msgid "Synchronized"
-msgstr ""
-
-#: provider/presentation.js:11
-msgid "Synchronization is working normally."
-msgstr ""
-
-#: provider/presentation.js:12
-msgid "Verifying synchronization"
-msgstr ""
-
-#: provider/presentation.js:12
-msgid "Waiting for synchronization verification."
-msgstr ""
-
-#: provider/presentation.js:13
-msgid "DriveSync is applying your changes."
-msgstr ""
-
-#: provider/presentation.js:14
-msgid "Synchronization pending"
-msgstr ""
-
-#: provider/presentation.js:14
-msgid "There are issues that need to be resolved."
-msgstr ""
-
-#: provider/presentation.js:15
-msgid "Attention required"
-msgstr ""
-
-#: provider/presentation.js:15
-msgid "Synchronization could not be confirmed."
-msgstr ""
-
-#: provider/presentation.js:16
+#: provider/snapshot.js:50
 msgid "DriveSync unavailable"
 msgstr ""
 
-#: provider/presentation.js:16
+#: provider/snapshot.js:51
 msgid "Open DriveSync to connect."
 msgstr ""
 
-#: provider/presentation.js:17
-msgid "Health unavailable"
+#: provider/snapshot.js:55
+msgid "Incompatible DriveSync version"
 msgstr ""
 
-#: provider/presentation.js:17
-msgid "DriveSync does not provide synchronization health."
-msgstr ""
-
-#: provider/presentation.js:44
-#, javascript-format
-msgid "Account %d"
+#: provider/snapshot.js:56
+msgid "Update DriveSync and this extension to compatible versions."
 msgstr ""

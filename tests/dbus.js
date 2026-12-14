@@ -20,43 +20,64 @@ async function until(predicate) {
     throw new Error('Timed out waiting for provider');
 }
 let revision = 50;
-let health = 'healthy';
+let title = 'Synchronized';
 let apiVersion = 0;
 let shared = true;
+let cards = true;
+const card = text => ({title: new GLib.Variant('s', text),
+    description: new GLib.Variant('s', `${text}.`),
+    icon: new GLib.Variant('s', 'object-select-symbolic'), tone: new GLib.Variant('s', 'success')});
 function snapshot() {
-    return {revision: new GLib.Variant('t', revision), health: new GLib.Variant('s', health),
+    return {revision: new GLib.Variant('t', revision), health: new GLib.Variant('s', 'healthy'),
         details_shared: new GLib.Variant('b', shared),
-        accounts: new GLib.Variant('aa{sv}', [{id: new GLib.Variant('s', 'test'), health: new GLib.Variant('s', health),
-            ...(shared ? {label: new GLib.Variant('s', 'Test account')} : {})}])};
+        ...(cards ? {home_card: new GLib.Variant('a{sv}', card(title)),
+            account_cards: new GLib.Variant('aa{sv}', [
+                {id: new GLib.Variant('s', 'test'),
+                    name: new GLib.Variant('s', shared ? 'Test account' : 'Account 1'),
+                    ...card(title)},
+                {id: new GLib.Variant('s', 'second'), name: new GLib.Variant('s', 'Account 2'),
+                    provider_name: new GLib.Variant('s', 'Google Drive'), ...card(title)}])} : {})};
 }
 const bus = Gio.bus_get_sync(Gio.BusType.SESSION, null);
 const object = Gio.DBusExportedObject.wrapJSObject(xml, {get ApiVersion() { return apiVersion; }, get Snapshot() { return snapshot(); }});
 object.export(bus, PATH);
 let name = Gio.bus_own_name_on_connection(bus, NAME, Gio.BusNameOwnerFlags.NONE, null, null);
+const emit = () => object.emit_property_changed('Snapshot', new GLib.Variant('a{sv}', snapshot()));
 try {
-    await until(() => latest?.state === 'synced');
-    assert(latest.accounts[0].label === 'Test account', 'Shared account label');
-    revision = 51; shared = false;
-    object.emit_property_changed('Snapshot', new GLib.Variant('a{sv}', snapshot()));
-    await until(() => latest.accounts[0]?.label === 'Account 1');
+    await until(() => latest?.home.title === 'Synchronized');
+    assert(latest.availability === 'available', 'Available snapshot');
+    assert(latest.accounts.length === 2, 'Every account card');
+    assert(latest.accounts[0].name === 'Test account', 'Shared account name');
+    assert(latest.accounts[1].provider === 'Google Drive', 'Provider name');
+    revision = 51; shared = false; title = 'Attention required';
+    emit();
+    await until(() => latest.accounts[0]?.name === 'Account 1');
+    assert(latest.home.title === 'Attention required', 'Live card update');
     // Old snapshots must not replace newer information.
-    revision = 49; health = 'needs-attention';
-    object.emit_property_changed('Snapshot', new GLib.Variant('a{sv}', snapshot()));
+    revision = 49; title = 'Stale';
+    emit();
     await delay(150);
-    assert(latest.state === 'synced', 'Stale revision rejected');
+    assert(latest.home.title === 'Attention required', 'Stale revision rejected');
+    // A producer without cards is incompatible and exposes no accounts.
+    revision = 52; cards = false;
+    emit();
+    await until(() => latest.availability === 'incompatible');
+    assert(latest.accounts.length === 0, 'Incompatible snapshot clears accounts');
+    revision = 53; cards = true; title = 'Synchronized';
+    emit();
+    await until(() => latest.availability === 'available');
     Gio.bus_unown_name(name); name = 0;
-    await until(() => latest.state === 'disconnected');
+    await until(() => latest.availability === 'unavailable');
     assert(latest.accounts.length === 0, 'Owner loss clears details');
-    revision = 1; health = 'checking';
+    revision = 1; title = 'Verifying synchronization';
     name = Gio.bus_own_name_on_connection(bus, NAME, Gio.BusNameOwnerFlags.NONE, null, null);
-    await until(() => latest.state === 'checking');
+    await until(() => latest.home.title === 'Verifying synchronization');
     Gio.bus_unown_name(name); name = 0;
-    await until(() => latest.state === 'disconnected');
+    await until(() => latest.availability === 'unavailable');
     apiVersion = 1;
     name = Gio.bus_own_name_on_connection(bus, NAME, Gio.BusNameOwnerFlags.NONE, null, null);
-    await delay(250);
-    assert(latest.state === 'disconnected', 'Incompatible API rejected');
-    print('D-Bus API, privacy, stale revision, owner loss and restart tests passed');
+    await until(() => latest.availability === 'incompatible');
+    print('D-Bus cards, privacy, stale revision, incompatibility, owner loss and restart tests passed');
 } finally {
     if (name) Gio.bus_unown_name(name);
     object.unexport(); provider.dispose();

@@ -5,6 +5,10 @@ The production Flatpak synchronizes normally without this extension. Closing its
 window keeps status available while the background process runs. Quitting it
 clears accounts and shows **DriveSync unavailable**; restarting reconnects automatically.
 
+The top bar icon is the icon of DriveSync's global Home card. Hovering it shows a
+compact, non-interactive summary of the global card and every account card. The
+Quick Settings menu shows the complete cards and an **Open DriveSync** action.
+
 ## Compatibility and installation
 
 | Fedora target | GNOME Shell | Package |
@@ -34,11 +38,11 @@ gnome-extensions enable drivesync@drivesync-org.github.io
 gnome-extensions info drivesync@drivesync-org.github.io
 ```
 
-The GNOME **Extensions** application can also enable it. Basic health and generic
-account labels work without sharing details. In DriveSync → Preferences → Desktop
+The GNOME **Extensions** application can also enable it. Status and generic
+account names work without sharing details. In DriveSync → Preferences → Desktop
 Integration, **Share Synchronization Details** enables display names. That option
 also makes file names and native root paths available to other session applications;
-this indicator never displays file names or transfer percentages.
+this indicator displays only the published cards, never file names or transfer percentages.
 
 Update with `sudo dnf upgrade`. Disable with `gnome-extensions disable drivesync@drivesync-org.github.io`.
 Remove with `sudo dnf remove gnome-shell-extension-drivesync`, then log out/in.
@@ -53,7 +57,7 @@ UUID=drivesync@drivesync-org.github.io
 TARGET="$HOME/.local/share/gnome-shell/extensions/$UUID"
 mkdir -p "$TARGET"
 make translations
-cp -r extension.js metadata.json stylesheet.css provider icons locale "$TARGET/"
+cp -r extension.js metadata.json stylesheet.css provider locale "$TARGET/"
 ```
 
 Log out/in and enable as above. To update, disable, `git pull --ff-only`, copy the
@@ -62,13 +66,14 @@ uninstall drivesync@drivesync-org.github.io` before switching to the RPM.
 
 ## Translations
 
-Brazilian Portuguese (`pt_BR`) is selected automatically from the desktop language.
-Other languages use the English source messages. Account names shared by DriveSync
-are preserved. Install gettext to build from source, then run `make translations`
+Synchronization texts arrive already translated in DriveSync's language. This
+extension translates only its own messages (unavailable or incompatible DriveSync and
+the menu action); Brazilian Portuguese (`pt_BR`) is selected automatically from the
+desktop language and other languages use the English source messages. Install gettext to build from source, then run `make translations`
 and include `locale/` when installing or updating the extension.
 
 Edit `po/pt_BR.po` and run `make test` to validate translations. Update the template
-with `xgettext --language=JavaScript --from-code=UTF-8 --keyword=_ -o po/drivesync-gnome-shell.pot extension.js provider/presentation.js`.
+with `xgettext --language=JavaScript --from-code=UTF-8 --keyword=_ -o po/drivesync-gnome-shell.pot extension.js provider/snapshot.js`.
 
 ## State and D-Bus contract
 
@@ -79,15 +84,16 @@ are scoped to each bus owner; owner loss clears previous snapshots. Unsupported
 API versions remain unavailable. No account database or synchronization file is read.
 See the [producer contract](https://github.com/drivesync-org/drivesync/blob/main/docs/DESKTOP_INTEGRATION.md).
 
-Health comes from the producer: `healthy`, `checking`, `pending`, `needs-attention`.
-Missing/unknown health stays unavailable. Checking is neutral. Running downloads,
-uploads, folder creation, moves, renames, trash and shortcut projection show
-**Synchronizing**; verification and waiting do not. Pending intervention and
-attention take precedence over activity. Account icons show functional health.
+The indicator, hover popup and menu render only the `home_card` and `account_cards`
+dictionaries of one snapshot: titles, descriptions, themed icon names and tone, exactly
+as DriveSync's Home shows them. The extension never classifies states, maps states to
+icons or composes status messages, so DriveSync presentation changes need no extension
+update. A snapshot without valid cards, or another `ApiVersion`, shows **Incompatible
+DriveSync version** and no accounts until the bus owner changes.
 
 ## Build and release
 
-`make test` runs presentation, isolated D-Bus lifecycle and release identity tests.
+`make test` runs snapshot validation, isolated D-Bus lifecycle, translation and release identity tests.
 `make rpm FEDORA=44`, `make rpm FEDORA=45`, or `make rpm FEDORA=rawhide`
 uses Podman and target Fedora dependencies. Artifacts, including the SRPM, appear
 in `dist/fedora-<target>/`. Stage new files before local builds; archives include

@@ -1,8 +1,9 @@
 // Exercise the compiled catalog through the same gettext runtime as GNOME Shell.
+// Synchronization texts are translated by DriveSync; only local fallbacks are here.
 import Gettext from 'gettext';
 import GLib from 'gi://GLib';
 import Gio from 'gi://Gio';
-import {present, disconnected, stateLabel} from '../provider/presentation.js';
+import {unavailable, incompatible, parse} from '../provider/snapshot.js';
 
 Gettext.setlocale(Gettext.LocaleCategory.ALL, '');
 const domain = 'drivesync-gnome-shell';
@@ -14,27 +15,20 @@ function equal(actual, expected) {
         throw new Error(`Expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
 }
 if (GLib.getenv('LANGUAGE') === 'pt_BR') {
-    const expected = new Map([
-        ['healthy', 'Sincronizado'], ['checking', 'Verificando sincronização'],
-        ['pending', 'Sincronização pendente'], ['needs-attention', 'Atenção necessária'],
-        ['unknown', 'Estado da sincronização indisponível'],
-    ]);
-    for (const [health, message] of expected) {
-        const snapshot = present({health, accounts: [{health}]}, _);
-        equal(snapshot.message, message);
-        equal(stateLabel(snapshot.accounts[0].health, _), message);
-        equal(snapshot.accounts[0].label, 'Conta 1');
-    }
-    equal(disconnected(_).message, 'DriveSync indisponível');
-    equal(present({health: 'healthy', featured: {kind: 'sync.upload', state: 'running'}}, _).message,
-        'Sincronizando');
+    equal(unavailable(_).home.title, 'DriveSync indisponível');
+    equal(unavailable(_).home.description, 'Abra o DriveSync para conectar.');
+    equal(incompatible(_).home.title, 'Versão incompatível do DriveSync');
+    equal(incompatible(_).home.description,
+        'Atualize o DriveSync e esta extensão para versões compatíveis.');
     equal(_('Open DriveSync'), 'Abrir DriveSync');
     equal(_('Application not found: %s').replace('%s', 'app'), 'Aplicativo não encontrado: app');
 } else {
-    equal(disconnected(_).message, 'DriveSync unavailable');
-    equal(present({health: 'healthy', accounts: [{}]}, _).accounts[0].label, 'Account 1');
+    equal(unavailable(_).home.title, 'DriveSync unavailable');
+    equal(incompatible(_).home.title, 'Incompatible DriveSync version');
     equal(_('Open DriveSync'), 'Open DriveSync');
 }
-equal(present({health: 'healthy', details_shared: true, accounts: [{label: 'Personal name'}]}, _)
-    .accounts[0].label, 'Personal name');
-print('Compiled gettext catalog and presentation tests passed');
+// Published texts are never passed through the extension catalog.
+const card = {title: 'Synchronized', description: 'Synchronized.', icon: 'object-select-symbolic', tone: 'success'};
+equal(parse({home_card: card, account_cards: [{id: 'a', name: 'Account 1', ...card}]}).home.title,
+    'Synchronized');
+print('Compiled gettext catalog and fallback tests passed');
