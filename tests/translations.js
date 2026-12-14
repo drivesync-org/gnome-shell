@@ -29,6 +29,6 @@ if (GLib.getenv('LANGUAGE') === 'pt_BR') {
 }
 // Published texts are never passed through the extension catalog.
 const card = {title: 'Synchronized', description: 'Synchronized.', icon: 'object-select-symbolic', tone: 'success'};
-equal(parse({home_card: card, account_cards: [{id: 'a', name: 'Account 1', ...card}]}).home.title,
+equal(parse({panel_icon: 'drivesync-synced-symbolic', home_card: card, account_cards: [{id: 'a', name: 'Account 1', ...card}]}).home.title,
     'Synchronized');
 print('Compiled gettext catalog and fallback tests passed');

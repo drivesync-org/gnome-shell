@@ -37,13 +37,15 @@ export function parse(raw) {
         return null;
     const home = card(raw.home_card);
     const accounts = raw.account_cards.map(accountCard);
-    if (!home || accounts.includes(null))
+    const panelIcon = typeof raw.panel_icon === 'string' && ICON.test(raw.panel_icon) ? raw.panel_icon : null;
+    if (!home || !panelIcon || accounts.includes(null))
         return null;
-    return {availability: AVAILABILITY.AVAILABLE, home, accounts};
+    return {availability: AVAILABILITY.AVAILABLE, home, accounts, panelIcon};
 }
 
 function fallback(availability, title, description, icon) {
-    return {availability, home: {title, description, icon, tone: 'neutral'}, accounts: []};
+    return {availability, home: {title, description, icon, tone: 'neutral'},
+        panelIcon: 'drivesync-disconnected-symbolic', accounts: []};
 }
 
 export function unavailable(_ = identity) {

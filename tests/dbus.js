@@ -28,7 +28,7 @@ const card = text => ({title: new GLib.Variant('s', text),
     description: new GLib.Variant('s', `${text}.`),
     icon: new GLib.Variant('s', 'object-select-symbolic'), tone: new GLib.Variant('s', 'success')});
 function snapshot() {
-    return {revision: new GLib.Variant('t', revision), health: new GLib.Variant('s', 'healthy'),
+    return {panel_icon: new GLib.Variant('s', 'drivesync-synced-symbolic'), revision: new GLib.Variant('t', revision), health: new GLib.Variant('s', 'healthy'),
         details_shared: new GLib.Variant('b', shared),
         ...(cards ? {home_card: new GLib.Variant('a{sv}', card(title)),
             account_cards: new GLib.Variant('aa{sv}', [

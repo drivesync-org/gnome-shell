@@ -51,9 +51,9 @@ function cardRow(status, title, subtitles, iconSize) {
 
 const homeRow = (home, iconSize) => cardRow(home, home.title, [home.description], iconSize);
 
-function accountRow(account, iconSize, detailed) {
+function accountRow(account, iconSize) {
     return cardRow(account, account.name,
-        [account.title, detailed ? account.description : null, account.provider], iconSize);
+        [account.title, account.description, account.provider], iconSize);
 }
 
 const DriveSyncMenu = GObject.registerClass(
@@ -79,7 +79,7 @@ class DriveSyncMenu extends QuickSettings.QuickMenuToggle {
         this._accounts.removeAll();
         for (const account of snapshot.accounts) {
             const item = new PopupMenu.PopupBaseMenuItem({reactive: false});
-            item.add_child(accountRow(account, 24, true));
+            item.add_child(accountRow(account, 24));
             this._accounts.addMenuItem(item);
         }
     }
@@ -87,9 +87,11 @@ class DriveSyncMenu extends QuickSettings.QuickMenuToggle {
 
 const DriveSyncIndicator = GObject.registerClass(
 class DriveSyncIndicator extends QuickSettings.SystemIndicator {
-    _init(provider) {
+    _init(provider, directory) {
         super._init();
         this._statusIcon = this._addIndicator();
+        this._iconDirectory = directory.get_child('icons').get_child('hicolor')
+            .get_child('scalable').get_child('status');
         this._menuItem = new DriveSyncMenu();
         this.quickSettingsItems.push(this._menuItem);
 
@@ -130,12 +132,14 @@ class DriveSyncIndicator extends QuickSettings.SystemIndicator {
     }
 
     _render(snapshot) {
-        this._statusIcon.icon_name = snapshot.home.icon;
+        this._statusIcon.gicon = new Gio.FileIcon({
+            file: this._iconDirectory.get_child(`${snapshot.panelIcon}.svg`),
+        });
         this._statusIcon.accessible_name = `DriveSync: ${snapshot.home.title}`;
         this._popup.destroy_all_children();
         this._popup.add_child(homeRow(snapshot.home, 24));
         for (const account of snapshot.accounts)
-            this._popup.add_child(accountRow(account, 16, false));
+            this._popup.add_child(accountRow(account, 16));
         this._menuItem.render(snapshot);
         if (this._popup.visible)
             this._syncPopup();
@@ -154,7 +158,7 @@ class DriveSyncIndicator extends QuickSettings.SystemIndicator {
 export default class DriveSyncExtension extends Extension {
     enable() {
         this._provider = new DbusProvider(_);
-        this._indicator = new DriveSyncIndicator(this._provider);
+        this._indicator = new DriveSyncIndicator(this._provider, this.dir);
         Main.panel.statusArea.quickSettings.addExternalIndicator(this._indicator);
     }
 

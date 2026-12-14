@@ -38,7 +38,7 @@ python3 -m unittest discover -s tests -p 'test_release.py'
 
 %install
 mkdir -p %{buildroot}%{_datadir}/gnome-shell/extensions/%{uuid}
-cp -r extension.js metadata.json stylesheet.css provider locale %{buildroot}%{_datadir}/gnome-shell/extensions/%{uuid}/
+cp -r extension.js metadata.json stylesheet.css provider locale icons %{buildroot}%{_datadir}/gnome-shell/extensions/%{uuid}/
 
 %files
 %license LICENSE

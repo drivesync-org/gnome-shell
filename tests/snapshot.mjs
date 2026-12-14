@@ -5,12 +5,13 @@ const card = (title, icon = 'object-select-symbolic', tone = 'success') =>
     ({title, description: `${title} description`, icon, tone});
 const account = (id, name, extra = {}) =>
     ({id, name, provider_name: 'Google Drive', ...card('Synchronized'), ...extra});
-const raw = {health: 'healthy', state: 'synced', home_card: card('Synchronized'),
+const raw = {panel_icon: 'drivesync-synced-symbolic', health: 'healthy', state: 'synced', home_card: card('Synchronized'),
     account_cards: [account('a', 'Account 1'), account('b', 'Work')]};
 
 // Cards are rendered exactly as published, in published order.
 const snapshot = parse(raw);
 assert.equal(snapshot.availability, AVAILABILITY.AVAILABLE);
+assert.equal(snapshot.panelIcon, 'drivesync-synced-symbolic');
 assert.deepEqual(snapshot.home, card('Synchronized'));
 assert.deepEqual(snapshot.accounts.map(a => a.name), ['Account 1', 'Work']);
 assert.equal(snapshot.accounts[0].provider, 'Google Drive');
@@ -37,6 +38,7 @@ assert.equal(parse({...raw, account_cards: []}).accounts.length, 0);
 
 // Missing or malformed cards are incompatible, never reinterpreted locally.
 for (const invalid of [null, {}, {health: 'healthy', accounts: []},
+    {...raw, panel_icon: '../../etc/icon'}, {...raw, panel_icon: undefined},
     {...raw, home_card: undefined}, {...raw, account_cards: undefined},
     {...raw, home_card: {...card('X'), icon: '../../etc/icon'}},
     {...raw, home_card: {...card('X'), title: ' '}},

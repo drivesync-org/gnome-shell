@@ -86,7 +86,7 @@ See the [producer contract](https://github.com/drivesync-org/drivesync/blob/main
 
 The indicator, hover popup and menu render only the `home_card` and `account_cards`
 dictionaries of the `Presentation` property: titles, descriptions, themed icon names and tone, exactly
-as DriveSync's Home shows them. DriveSync publishes this property only when the cards change. The extension never classifies states, maps states to
+as the DriveSync Home and account pages show them. DriveSync publishes this property only when the cards change. The panel uses the supplied cloud icon for the Home status. The extension never classifies states, maps states to
 icons or composes status messages, so DriveSync presentation changes need no extension
 update. A presentation without valid cards, or another `ApiVersion`, shows **Incompatible
 DriveSync version** and no accounts until the bus owner changes.
