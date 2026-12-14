@@ -1,6 +1,6 @@
 %global uuid drivesync@drivesync-org.github.io
 Name: gnome-shell-extension-drivesync
-Version: 0.1.1~alpha
+Version: 0.1.2~alpha
 Release: 1%{?dist}
 Summary: DriveSync synchronization status in GNOME Quick Settings
 License: GPL-3.0-or-later
