@@ -5,8 +5,8 @@ import {DbusProvider} from '../provider/dbusProvider.js';
 
 const NAME = 'com.rtosta.DriveSync.Desktop';
 const PATH = '/com/rtosta/DriveSync/Desktop';
-const IFACE = 'com.rtosta.DriveSync.Desktop1';
-const xml = `<node><interface name="${IFACE}"><property name="ApiVersion" type="u" access="read"/><property name="Snapshot" type="a{sv}" access="read"/></interface></node>`;
+const IFACE = 'com.rtosta.DriveSync.Indicator1';
+const xml = `<node><interface name="${IFACE}"><property name="ApiVersion" type="u" access="read"/><property name="Presentation" type="a{sv}" access="read"/></interface></node>`;
 const delay = ms => new Promise(resolve => GLib.timeout_add(GLib.PRIORITY_DEFAULT, ms, () => { resolve(); return GLib.SOURCE_REMOVE; }));
 function assert(condition, message) { if (!condition) throw new Error(message); }
 const provider = new DbusProvider();
@@ -39,10 +39,10 @@ function snapshot() {
                     provider_name: new GLib.Variant('s', 'Google Drive'), ...card(title)}])} : {})};
 }
 const bus = Gio.bus_get_sync(Gio.BusType.SESSION, null);
-const object = Gio.DBusExportedObject.wrapJSObject(xml, {get ApiVersion() { return apiVersion; }, get Snapshot() { return snapshot(); }});
+const object = Gio.DBusExportedObject.wrapJSObject(xml, {get ApiVersion() { return apiVersion; }, get Presentation() { return snapshot(); }});
 object.export(bus, PATH);
 let name = Gio.bus_own_name_on_connection(bus, NAME, Gio.BusNameOwnerFlags.NONE, null, null);
-const emit = () => object.emit_property_changed('Snapshot', new GLib.Variant('a{sv}', snapshot()));
+const emit = () => object.emit_property_changed('Presentation', new GLib.Variant('a{sv}', snapshot()));
 try {
     await until(() => latest?.home.title === 'Synchronized');
     assert(latest.availability === 'available', 'Available snapshot');

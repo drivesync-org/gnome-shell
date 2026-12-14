@@ -78,17 +78,17 @@ with `xgettext --language=JavaScript --from-code=UTF-8 --keyword=_ -o po/drivesy
 ## State and D-Bus contract
 
 The provider watches `com.rtosta.DriveSync.Desktop`, object
-`/com/rtosta/DriveSync/Desktop`, interface `com.rtosta.DriveSync.Desktop1`,
+`/com/rtosta/DriveSync/Desktop`, interface `com.rtosta.DriveSync.Indicator1`,
 **ApiVersion = 0**. Calls are asynchronous and never activate DriveSync. Revisions
 are scoped to each bus owner; owner loss clears previous snapshots. Unsupported
 API versions remain unavailable. No account database or synchronization file is read.
 See the [producer contract](https://github.com/drivesync-org/drivesync/blob/main/docs/DESKTOP_INTEGRATION.md).
 
 The indicator, hover popup and menu render only the `home_card` and `account_cards`
-dictionaries of one snapshot: titles, descriptions, themed icon names and tone, exactly
-as DriveSync's Home shows them. The extension never classifies states, maps states to
+dictionaries of the `Presentation` property: titles, descriptions, themed icon names and tone, exactly
+as DriveSync's Home shows them. DriveSync publishes this property only when the cards change. The extension never classifies states, maps states to
 icons or composes status messages, so DriveSync presentation changes need no extension
-update. A snapshot without valid cards, or another `ApiVersion`, shows **Incompatible
+update. A presentation without valid cards, or another `ApiVersion`, shows **Incompatible
 DriveSync version** and no accounts until the bus owner changes.
 
 ## Build and release

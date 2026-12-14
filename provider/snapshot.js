@@ -1,4 +1,4 @@
-// Validates Desktop1 snapshots. DriveSync owns every status text, translation,
+// Validates Indicator1 presentations. DriveSync owns every status text, translation,
 // icon and precedence rule; this module only checks shapes and supplies the
 // local fallbacks used when DriveSync is absent or incompatible.
 export const AVAILABILITY = Object.freeze({

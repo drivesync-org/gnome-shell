@@ -4,7 +4,7 @@ import {parse, unavailable, incompatible} from './snapshot.js';
 
 const NAME = 'com.rtosta.DriveSync.Desktop';
 const PATH = '/com/rtosta/DriveSync/Desktop';
-const IFACE = 'com.rtosta.DriveSync.Desktop1';
+const IFACE = 'com.rtosta.DriveSync.Indicator1';
 const PROPS = 'org.freedesktop.DBus.Properties';
 
 // Watch the well-known name, but address requests and signals to its unique owner.
@@ -67,11 +67,11 @@ export class DbusProvider {
                 if (generation !== this._generation)
                     return;
                 const [, changed, invalidated] = parameters.recursiveUnpack();
-                if (invalidated.includes('Snapshot')) {
+                if (invalidated.includes('Presentation')) {
                     this._reset();
                     return;
                 }
-                const raw = changed.Snapshot;
+                const raw = changed.Presentation;
                 if (!raw)
                     return;
                 if (ready)
@@ -93,8 +93,8 @@ export class DbusProvider {
                     }
                     ready = true;
                     // A signal may be newer than the initial reply.
-                    accept(pending && pending.revision >= properties.Snapshot?.revision
-                        ? pending : properties.Snapshot);
+                    accept(pending && pending.revision >= properties.Presentation?.revision
+                        ? pending : properties.Presentation);
                     accept(pending);
                     pending = null;
                 } catch {
