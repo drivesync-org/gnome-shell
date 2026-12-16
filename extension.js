@@ -7,7 +7,7 @@ import * as QuickSettings from 'resource:///org/gnome/shell/ui/quickSettings.js'
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {Extension, gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 import {DbusProvider} from './provider/dbusProvider.js';
-import {unavailable} from './provider/snapshot.js';
+import {AVAILABILITY, unavailable} from './provider/snapshot.js';
 
 const APP_ID = 'com.rtosta.DriveSync.desktop';
 
@@ -29,41 +29,36 @@ function verticalBox(properties = {}) {
     return box;
 }
 
-function label(text, styleClass) {
-    const actor = new St.Label({text, x_expand: true, style_class: styleClass});
-    actor.clutter_text.line_wrap = true;
-    return actor;
-}
-
-// Every view renders published cards unchanged. Views differ only in layout
-// and in how many of the published fields they show.
-function cardRow(status, title, subtitles, iconSize) {
-    const row = new St.BoxLayout({x_expand: true, style_class: 'drivesync-card-row'});
-    row.add_child(new St.Icon({icon_name: status.icon, icon_size: iconSize,
-        y_align: Clutter.ActorAlign.START, style_class: `drivesync-tone-${status.tone}`}));
-    const text = verticalBox({x_expand: true});
-    text.add_child(label(title, 'drivesync-card-title'));
-    for (const subtitle of subtitles.filter(Boolean))
-        text.add_child(label(subtitle, 'drivesync-card-subtitle'));
-    row.add_child(text);
+// A compact status row displays only the name and the producer's icon.
+// The full published status remains available to assistive technology.
+function statusRow(status, name) {
+    const row = new St.BoxLayout({
+        x_expand: true,
+        style_class: 'drivesync-status-row',
+        accessible_name: [name, status.title, status.description]
+            .filter(Boolean).filter((value, i, all) => all.indexOf(value) === i).join('. '),
+    });
+    row.add_child(new St.Icon({
+        icon_name: status.icon,
+        style_class: `drivesync-status-icon drivesync-tone-${status.tone}`,
+        y_align: Clutter.ActorAlign.CENTER,
+    }));
+    row.add_child(new St.Label({
+        text: name,
+        x_expand: true,
+        x_align: Clutter.ActorAlign.START,
+        y_align: Clutter.ActorAlign.CENTER,
+        style_class: 'drivesync-status-name',
+    }));
     return row;
-}
-
-const homeRow = (home, iconSize) => cardRow(home, home.title, [home.description], iconSize);
-
-function accountRow(account, iconSize) {
-    return cardRow(account, account.name,
-        [account.title, account.description, account.provider], iconSize);
 }
 
 const DriveSyncMenu = GObject.registerClass(
 class DriveSyncMenu extends QuickSettings.QuickMenuToggle {
     _init() {
         super._init({title: 'DriveSync', toggleMode: false});
-        const home = new PopupMenu.PopupBaseMenuItem({reactive: false});
-        this._home = verticalBox({x_expand: true, style_class: 'drivesync-home-card'});
-        home.add_child(this._home);
-        this.menu.addMenuItem(home);
+        // Keep this read-only: clicking the tile opens its details, not a sync control.
+        this.connect('clicked', () => this.menu.open());
         this._accounts = new PopupMenu.PopupMenuSection();
         this.menu.addMenuItem(this._accounts);
         this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
@@ -72,14 +67,17 @@ class DriveSyncMenu extends QuickSettings.QuickMenuToggle {
 
     render(snapshot) {
         this.icon_name = snapshot.home.icon;
+        this.checked = snapshot.availability === AVAILABILITY.AVAILABLE;
         this.subtitle = snapshot.home.title;
         this.menu.setHeader(snapshot.home.icon, 'DriveSync', snapshot.home.title);
-        this._home.destroy_all_children();
-        this._home.add_child(homeRow(snapshot.home, 32));
         this._accounts.removeAll();
         for (const account of snapshot.accounts) {
-            const item = new PopupMenu.PopupBaseMenuItem({reactive: false});
-            item.add_child(accountRow(account, 24));
+            const item = new PopupMenu.PopupBaseMenuItem({
+                reactive: false, can_focus: false, style_class: 'drivesync-account-item',
+            });
+            item.accessible_name = [account.name, account.title, account.description]
+                .filter(Boolean).join('. ');
+            item.add_child(statusRow(account, account.name));
             this._accounts.addMenuItem(item);
         }
     }
@@ -120,10 +118,11 @@ class DriveSyncIndicator extends QuickSettings.SystemIndicator {
         const monitor = Main.layoutManager.findMonitorForActor(this);
         const [, popupWidth] = this._popup.get_preferred_width(-1);
         const [, popupHeight] = this._popup.get_preferred_height(popupWidth);
-        const left = monitor?.x ?? 0;
-        const top = monitor?.y ?? 0;
-        const right = monitor ? monitor.x + monitor.width : global.stage.width;
-        const bottom = monitor ? monitor.y + monitor.height : global.stage.height;
+        const margin = 8;
+        const left = (monitor?.x ?? 0) + margin;
+        const top = (monitor?.y ?? 0) + margin;
+        const right = (monitor ? monitor.x + monitor.width : global.stage.width) - margin;
+        const bottom = (monitor ? monitor.y + monitor.height : global.stage.height) - margin;
         const popupX = Math.max(left, Math.min(right - popupWidth, x + (width - popupWidth) / 2));
         const popupY = Math.max(top, Math.min(bottom - popupHeight, y + height + 8));
         this._popup.set_position(Math.round(popupX), Math.round(popupY));
@@ -137,9 +136,11 @@ class DriveSyncIndicator extends QuickSettings.SystemIndicator {
         });
         this._statusIcon.accessible_name = `DriveSync: ${snapshot.home.title}`;
         this._popup.destroy_all_children();
-        this._popup.add_child(homeRow(snapshot.home, 24));
         for (const account of snapshot.accounts)
-            this._popup.add_child(accountRow(account, 16));
+            this._popup.add_child(statusRow(account, account.name));
+        // Without accounts, retain a useful visible status instead of an empty popup.
+        if (snapshot.accounts.length === 0)
+            this._popup.add_child(statusRow(snapshot.home, snapshot.home.title));
         this._menuItem.render(snapshot);
         if (this._popup.visible)
             this._syncPopup();
