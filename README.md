@@ -6,8 +6,12 @@ window keeps status available while the background process runs. Quitting it
 clears accounts and shows **DriveSync unavailable**; restarting reconnects automatically.
 
 The top bar icon is the icon of DriveSync's global Home card. Hovering it shows a
-compact, non-interactive summary of the global card and every account card. The
-Quick Settings menu shows the complete cards and an **Open DriveSync** action.
+compact, non-interactive list of account names with their status icons. If no
+accounts are available, it shows the global status instead. Quick Settings displays
+the global state once in the submenu header and lists account names with status
+icons, followed by an **Open DriveSync** action. The tile uses GNOME's native
+accent color when a compatible DriveSync presentation is available; clicking it
+or its arrow opens details without pausing or resuming synchronization.
 
 ## Compatibility and installation
 
@@ -85,8 +89,9 @@ API versions remain unavailable. No account database or synchronization file is 
 See the [producer contract](https://github.com/drivesync-org/drivesync/blob/main/docs/DESKTOP_INTEGRATION.md).
 
 The indicator, hover popup and menu render only the `home_card` and `account_cards`
-dictionaries of the `Presentation` property: titles, descriptions, themed icon names and tone, exactly
-as the DriveSync Home and account pages show them. DriveSync publishes this property only when the cards change. The panel uses the supplied cloud icon for the Home status. The extension never classifies states, maps states to
+dictionaries of the `Presentation` property. The global status title, account
+names, themed icon names and tone are displayed without rewriting them; descriptions
+and account status titles are retained as accessible text rather than repeated visually. DriveSync publishes this property only when the cards change. The panel uses the supplied cloud icon for the Home status. The extension never classifies states, maps states to
 icons or composes status messages, so DriveSync presentation changes need no extension
 update. A presentation without valid cards, or another `ApiVersion`, shows **Incompatible
 DriveSync version** and no accounts until the bus owner changes.
