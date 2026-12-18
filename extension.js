@@ -129,7 +129,10 @@ class DriveSyncIndicator extends PanelMenu.Button {
             this._section.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
         for (const account of snapshot.accounts) {
             const google = account.provider === 'Google Drive';
-            addCard(account.name, account, google ? 'folder-remote-symbolic' : 'network-server-symbolic');
+            const providerIcon = google ? new Gio.BytesIcon({bytes: new TextEncoder().encode(
+                '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><path fill="#0F9D58" d="M16 5h15L15 33H0z"/><path fill="#F4B400" d="M16 5h15l17 28H33z"/><path fill="#4285F4" d="M0 33h48l-8 13H8z"/></svg>'
+            )}) : null;
+            addCard(account.name, account, 'network-server-symbolic', providerIcon);
         }
     }
 
