@@ -96,6 +96,11 @@ class DriveSyncIndicator extends PanelMenu.Button {
         this.menu.addMenuItem(this._section);
         this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
         this.menu.addAction(_('Open DriveSync'), openDriveSync, 'application-x-executable-symbolic');
+        this._dirty = true;
+        this.menu.connect('open-state-changed', (_menu, open) => {
+            if (open && this._dirty && this._snapshot)
+                this._renderCards(this._snapshot);
+        });
         this._unsubscribe = provider.subscribe(snapshot => this._render(snapshot));
     }
 
@@ -105,6 +110,17 @@ class DriveSyncIndicator extends PanelMenu.Button {
         });
         this._statusIcon.gicon = cloud;
         this.accessible_name = `DriveSync: ${snapshot.home.title}`;
+        this._snapshot = snapshot;
+        this._dirty = true;
+        if (this.menu.isOpen)
+            this._renderCards(snapshot);
+        else if (snapshot.availability !== AVAILABILITY.AVAILABLE)
+            this._section.removeAll();
+    }
+
+    _renderCards(snapshot) {
+        this._dirty = false;
+        const cloud = this._statusIcon.gicon;
         this._section.removeAll();
         const addCard = (name, status, icon, gicon = null) => {
             const item = new PopupMenu.PopupBaseMenuItem({
