@@ -1,6 +1,7 @@
 import GObject from 'gi://GObject';
 import St from 'gi://St';
 import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
 import Clutter from 'gi://Clutter';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
@@ -58,8 +59,23 @@ const DriveSyncMenu = GObject.registerClass(
 class DriveSyncMenu extends QuickSettings.QuickMenuToggle {
     _init() {
         super._init({title: 'DriveSync', toggleMode: false});
-        // Keep this read-only: clicking the tile opens its details, not a sync control.
-        this.connect('clicked', () => this.menu.open());
+        this._availability = AVAILABILITY.UNAVAILABLE;
+        this.connect('clicked', () => {
+            if (this._availability === AVAILABILITY.UNAVAILABLE) {
+                Gio.DBus.session.call('org.freedesktop.DBus', '/org/freedesktop/DBus',
+                    'org.freedesktop.DBus', 'StartServiceByName',
+                    new GLib.Variant('(su)', ['com.rtosta.DriveSync', 0]),
+                    null, Gio.DBusCallFlags.NONE, -1, null, (connection, result) => {
+                        try {
+                            connection.call_finish(result);
+                        } catch {
+                            openDriveSync();
+                        }
+                    });
+            } else {
+                this.menu.open();
+            }
+        });
         this._accounts = new PopupMenu.PopupMenuSection();
         this.menu.addMenuItem(this._accounts);
         this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
@@ -67,6 +83,7 @@ class DriveSyncMenu extends QuickSettings.QuickMenuToggle {
     }
 
     render(snapshot) {
+        this._availability = snapshot.availability;
         this.icon_name = snapshot.home.icon;
         this.checked = snapshot.availability === AVAILABILITY.AVAILABLE;
         this.subtitle = snapshot.home.title;
@@ -145,9 +162,9 @@ class DriveSyncIndicator extends PanelMenu.Button {
             this._section.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
         for (const account of snapshot.accounts) {
             const google = account.provider === 'Google Drive';
-            const providerIcon = google ? new Gio.BytesIcon({bytes: new TextEncoder().encode(
-                '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><path fill="#0F9D58" d="M16 5h15L15 33H0z"/><path fill="#F4B400" d="M16 5h15l17 28H33z"/><path fill="#4285F4" d="M0 33h48l-8 13H8z"/></svg>'
-            )}) : null;
+            const providerIcon = google
+                ? new Gio.FileIcon({file: this._directory.get_child('google-drive.svg')})
+                : null;
             addCard(account.name, account, 'network-server-symbolic', providerIcon);
         }
     }
@@ -162,7 +179,7 @@ export default class DriveSyncExtension extends Extension {
     enable() {
         this._provider = new DbusProvider(_);
         this._indicator = new DriveSyncIndicator(this._provider, this.dir);
-        Main.panel.addToStatusArea('drivesync', this._indicator, 0, 'right');
+        Main.panel.addToStatusArea(this.uuid, this._indicator, 0, 'right');
         this._quickIndicator = new QuickSettings.SystemIndicator();
         this._quickMenu = new DriveSyncMenu();
         this._quickIndicator.quickSettingsItems.push(this._quickMenu);

@@ -156,3 +156,10 @@ quit DriveSync normally, then start it within 60 seconds. It requires connection
 cleared account details on owner loss and reconnection, without printing labels.
 Live GNOME Shell rendering needs a desktop session and is separate from the isolated tests.
 See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+For a side-by-side development installation, run `make publish-devel` or
+press F5 in VS Code with the “Install DriveSync Devel” launch configuration.
+The extension is installed in the current user's GNOME extensions directory
+with its own UUID. Enable “DriveSync GNOME Shell (Devel)” in Extensions. On
+Wayland, log out and back in after installing or updating so GNOME Shell loads
+the new code.

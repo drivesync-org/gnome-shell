@@ -1,0 +1,12 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Install DriveSync Devel",
+            "type": "node",
+            "request": "launch",
+            "program": "${workspaceFolder}/scripts/install-devel-vscode.cjs",
+            "console": "integratedTerminal"
+        }
+    ]
+}

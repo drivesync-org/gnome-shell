@@ -39,3 +39,7 @@ endif
 .PHONY: publish-tag
 publish-tag:
 	@python3 scripts/release/prepare-release.py --publish "$$DRIVESYNC_RELEASE_VERSION"
+
+.PHONY: publish-devel
+publish-devel: translations
+	sh scripts/install-devel.sh
