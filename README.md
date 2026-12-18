@@ -5,9 +5,8 @@ The production Flatpak synchronizes normally without this extension. Closing its
 window keeps status available while the background process runs. Quitting it
 clears accounts and shows **DriveSync unavailable**; restarting reconnects automatically.
 
-The top bar icon is the icon of DriveSync's global Home card. Hovering it shows a
-compact, non-interactive list of account names with their status icons. If no
-accounts are available, it shows the global status instead. Quick Settings displays
+The top bar icon is the icon of DriveSync's global Home card. Clicking it opens a native panel menu with the global card, provider icons,
+account names and status titles, followed by an Open DriveSync action. Quick Settings displays
 the global state once in the submenu header and lists account names with status
 icons, followed by an **Open DriveSync** action. The tile uses GNOME's native
 accent color when a compatible DriveSync presentation is available; clicking it
@@ -61,7 +60,7 @@ UUID=drivesync@drivesync-org.github.io
 TARGET="$HOME/.local/share/gnome-shell/extensions/$UUID"
 mkdir -p "$TARGET"
 make translations
-cp -r extension.js metadata.json stylesheet.css provider locale "$TARGET/"
+cp -r extension.js metadata.json stylesheet.css provider icons locale "$TARGET/"
 ```
 
 Log out/in and enable as above. To update, disable, `git pull --ff-only`, copy the
@@ -88,10 +87,9 @@ are scoped to each bus owner; owner loss clears previous snapshots. Unsupported
 API versions remain unavailable. No account database or synchronization file is read.
 See the [producer contract](https://github.com/drivesync-org/drivesync/blob/main/docs/DESKTOP_INTEGRATION.md).
 
-The indicator, hover popup and menu render only the `home_card` and `account_cards`
+The indicator, panel popup and Quick Settings menu render only the `home_card` and `account_cards`
 dictionaries of the `Presentation` property. The global status title, account
-names, themed icon names and tone are displayed without rewriting them; descriptions
-and account status titles are retained as accessible text rather than repeated visually. DriveSync publishes this property only when the cards change. The panel uses the supplied cloud icon for the Home status. The extension never classifies states, maps states to
+names, themed icon names and tone are displayed without rewriting them; descriptions are retained as accessible text; account status titles are visible in the panel popup. DriveSync publishes this property only when the cards change. The panel uses the supplied cloud icon for the Home status. The extension never classifies states, maps states to
 icons or composes status messages, so DriveSync presentation changes need no extension
 update. A presentation without valid cards, or another `ApiVersion`, shows **Incompatible
 DriveSync version** and no accounts until the bus owner changes.
