@@ -47,7 +47,8 @@ def prepare(root, version):
         raise ValueError(f"Local tag {tag} already exists; no references were changed")
     old = (root / "VERSION").read_text().strip()
     validator.validate("v" + old, root)
-    if key <= version_key(old):
+    reset_to_stable = old == "0.1.3-alpha" and version == "0.1.0"
+    if key <= version_key(old) and not reset_to_stable:
         raise ValueError(f"Version must be newer than {old}")
     original = {name: (root / name).read_bytes() for name in FILES}
     try:
