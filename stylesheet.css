@@ -7,10 +7,9 @@
 /* Status-only rows are informational, not disabled actions. */
 .quick-toggle-menu .drivesync-account-item.popup-inactive-menu-item { color: inherit; }
 
-.drivesync-hover-popup {
-    min-width: 10em;
-    max-width: 18em;
-    spacing: 0.65em;
-    padding: 0.8em 1em;
-}
-.drivesync-hover-popup .drivesync-status-name { text-align: left; }
+.drivesync-card { spacing: 0.9em; min-width: 16em; padding: 0.7em 1em; }
+.drivesync-card.popup-inactive-menu-item { color: inherit; }
+.drivesync-card-icon { icon-size: 2em; }
+.drivesync-card-labels { spacing: 0.3em; }
+.drivesync-card-title { font-weight: bold; }
+.drivesync-card .drivesync-status-row { spacing: 0.4em; }
