@@ -73,11 +73,40 @@ def prepare(root, version):
     return tag
 
 
+def publish(root, version):
+    validator.parse_version(version)
+    tag = "v" + version
+    if git(root, "branch", "--show-current") != "main" or git(root, "status", "--porcelain"):
+        raise ValueError("Publishing requires a clean main")
+    git(root, "fetch", "origin", "--tags")
+    if (root / "VERSION").read_text().strip() != version:
+        prepare(root, version)
+        try:
+            subprocess.run(["make", "test"], cwd=root, check=True)
+        except (OSError, subprocess.CalledProcessError, KeyboardInterrupt):
+            git(root, "restore", "--", *FILES)
+            raise
+        git(root, "commit", "-m", f"chore(release): prepare {version}", "--", *FILES)
+    else:
+        validator.validate(tag, root)
+        subprocess.run(["make", "test"], cwd=root, check=True)
+    if git(root, "tag", "--list", tag):
+        if git(root, "rev-parse", f"refs/tags/{tag}^{{commit}}") != git(root, "rev-parse", "HEAD"):
+            raise ValueError(f"{tag} already points to another commit")
+    else:
+        git(root, "tag", "-a", tag, "-m", f"DriveSync GNOME Shell {version}")
+    git(root, "push", "--atomic", "origin", "refs/heads/main", f"refs/tags/{tag}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("version", help="For example: 0.1.0-alpha.2")
+    parser.add_argument("--publish", action="store_true", help="Test, commit, tag and push the release")
     args = parser.parse_args()
     try:
+        if args.publish:
+            publish(ROOT, args.version)
+            return
         tag = prepare(ROOT, args.version)
     except (ValueError, OSError, subprocess.CalledProcessError) as error:
         parser.exit(1, f"Release preparation failed: {error}\n")

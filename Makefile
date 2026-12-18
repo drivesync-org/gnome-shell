@@ -22,3 +22,20 @@ packages:
 .PHONY: live-test
 live-test:
 	gjs -m tests/live.js
+
+ifeq ($(firstword $(MAKECMDGOALS)),publish-tag)
+release_version := $(word 2,$(MAKECMDGOALS))
+ifneq ($(words $(MAKECMDGOALS)),2)
+$(error Usage: make publish-tag <version>)
+endif
+ifeq ($(filter 0% 1% 2% 3% 4% 5% 6% 7% 8% 9%,$(release_version)),)
+$(error Expected a numeric SemVer such as 0.1.4-alpha)
+endif
+export DRIVESYNC_RELEASE_VERSION := $(release_version)
+.PHONY: $(release_version)
+$(release_version): ;
+endif
+
+.PHONY: publish-tag
+publish-tag:
+	@python3 scripts/release/prepare-release.py --publish "$$DRIVESYNC_RELEASE_VERSION"

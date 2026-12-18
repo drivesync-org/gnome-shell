@@ -116,6 +116,12 @@ tags and versions that do not increase SemVer precedence, and restores release
 files if preparation fails. Review the diff and follow the commands it prints to
 validate, commit and publish the tag. Fetch remote tags before preparing if needed.
 
+To prepare and publish in one step from a clean `main`, run
+`make publish-tag 0.1.4-alpha` with the desired version. It fetches tags,
+updates the release files, runs `make test`, commits the version, creates
+an annotated tag and pushes the branch and tag atomically to `origin`.
+After a push failure, retry the same command.
+
 Tags use `v<VERSION>`, for example `v0.1.0-alpha.2`. RPM prereleases use `~`
 (`0.1.0~alpha.2`), so stable versions upgrade correctly. Build metadata uses `+`;
 it does not change version precedence and cannot alone identify a newer release.
