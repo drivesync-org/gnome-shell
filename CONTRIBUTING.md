@@ -13,7 +13,7 @@ Thank you for contributing. This project is an **experimental GNOME Shell extens
 
 Follow the [installation steps](README.md#install-from-source-per-user).
 
-After changing code, reinstall and reload it in a new GNOME session if required. Test live synchronization, owner loss, restart and privacy changes and verify that disabling the extension removes the icon and tooltip without errors.
+After changing code, reinstall and reload it in a new GNOME session if required. Test live synchronization, owner loss, restart and privacy changes and verify that disabling the extension removes the icon and tile without errors.
 
 Useful diagnostics:
 
@@ -25,10 +25,10 @@ journalctl --user -b | grep -iE 'gnome-shell|drivesync'
 
 ## Code boundaries
 
-- `extension.js`: layout of the panel icon, hover popup and Quick Settings menu, lifecycle.
+- `extension.js`: layout of the system indicator and Quick Settings menu, lifecycle.
 - `provider/dbusProvider.js`: read-only session bus subscription.
 - `provider/snapshot.js`: snapshot validation and local unavailable/incompatible fallbacks.
-- `stylesheet.css`: menu and popup styling.
+- `stylesheet.css`: Quick Settings menu styling.
 
 DriveSync publishes the Home cards (texts, translations, icons and tone). Render them
 unchanged; never classify synchronization states, map states to icons or compose

@@ -4,11 +4,9 @@
 .drivesync-tone-success { color: #33d17a; }
 .drivesync-tone-warning { color: #f6d32d; }
 
-/* Status-only rows are informational, not disabled actions. */
-.quick-toggle-menu .drivesync-account-item.popup-inactive-menu-item { color: inherit; }
-
+/* Account cards are informational, not disabled actions. */
 .drivesync-card { spacing: 0.7em; min-width: 12em; padding: 0.4em 0.7em; }
-.drivesync-card.popup-inactive-menu-item { color: inherit; }
+.quick-toggle-menu .drivesync-card.popup-inactive-menu-item { color: inherit; }
 .drivesync-card-icon { icon-size: 2.2em; width: 2.2em; }
 .drivesync-card-labels { spacing: 0.15em; }
 .drivesync-card-title { font-size: 0.9em; font-weight: bold; }

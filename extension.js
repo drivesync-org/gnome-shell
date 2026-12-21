@@ -4,7 +4,6 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Clutter from 'gi://Clutter';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as QuickSettings from 'resource:///org/gnome/shell/ui/quickSettings.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {Extension, gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
@@ -57,8 +56,9 @@ function statusRow(status, name) {
 
 const DriveSyncMenu = GObject.registerClass(
 class DriveSyncMenu extends QuickSettings.QuickMenuToggle {
-    _init() {
+    _init(iconDirectory) {
         super._init({title: 'DriveSync', toggleMode: false});
+        this._iconDirectory = iconDirectory;
         this._availability = AVAILABILITY.UNAVAILABLE;
         this.connect('clicked', () => {
             if (this._availability === AVAILABILITY.UNAVAILABLE) {
@@ -80,97 +80,81 @@ class DriveSyncMenu extends QuickSettings.QuickMenuToggle {
         this.menu.addMenuItem(this._accounts);
         this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
         this.menu.addAction(_('Open DriveSync'), openDriveSync);
+        // Account cards are only built while the menu is visible.
+        this._dirty = true;
+        this.menu.connect('open-state-changed', (_menu, open) => {
+            if (open && this._dirty && this._snapshot)
+                this._renderAccounts();
+        });
     }
 
     render(snapshot) {
+        this._snapshot = snapshot;
         this._availability = snapshot.availability;
         this.icon_name = snapshot.home.icon;
         this.checked = snapshot.availability === AVAILABILITY.AVAILABLE;
         this.subtitle = snapshot.home.title;
         this.menu.setHeader(snapshot.home.icon, 'DriveSync', snapshot.home.title);
+        this._dirty = true;
+        if (this.menu.isOpen)
+            this._renderAccounts();
+        else if (snapshot.availability !== AVAILABILITY.AVAILABLE)
+            this._accounts.removeAll();
+    }
+
+    _renderAccounts() {
+        this._dirty = false;
         this._accounts.removeAll();
-        for (const account of snapshot.accounts) {
+        for (const account of this._snapshot.accounts) {
             const item = new PopupMenu.PopupBaseMenuItem({
-                reactive: false, can_focus: false, style_class: 'drivesync-account-item',
+                reactive: false, can_focus: false, style_class: 'drivesync-card',
             });
             item.accessible_name = [account.name, account.title, account.description]
                 .filter(Boolean).join('. ');
-            item.add_child(statusRow(account, account.name));
+            const leading = new St.Icon({
+                style_class: 'drivesync-card-icon',
+                y_align: Clutter.ActorAlign.CENTER,
+            });
+            if (account.provider === 'Google Drive')
+                leading.gicon = new Gio.FileIcon({file: this._iconDirectory.get_child('google-drive.svg')});
+            else
+                leading.icon_name = 'network-server-symbolic';
+            item.add_child(leading);
+            const labels = verticalBox({x_expand: true, style_class: 'drivesync-card-labels'});
+            labels.add_child(new St.Label({text: account.name, style_class: 'drivesync-card-title'}));
+            labels.add_child(statusRow(account, account.title));
+            item.add_child(labels);
             this._accounts.addMenuItem(item);
         }
     }
 });
 
+// Shown inside GNOME's own system indicators, next to network, sound and battery.
 const DriveSyncIndicator = GObject.registerClass(
-class DriveSyncIndicator extends PanelMenu.Button {
+class DriveSyncIndicator extends QuickSettings.SystemIndicator {
     _init(provider, directory) {
-        super._init(0.5, 'DriveSync');
-        this._directory = directory.get_child('icons').get_child('hicolor')
+        super._init();
+        this._iconDirectory = directory.get_child('icons').get_child('hicolor')
             .get_child('scalable').get_child('status');
-        this._statusIcon = new St.Icon({style_class: 'system-status-icon'});
-        this.add_child(this._statusIcon);
-        this._section = new PopupMenu.PopupMenuSection();
-        this.menu.addMenuItem(this._section);
-        this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
-        this.menu.addAction(_('Open DriveSync'), openDriveSync, 'application-x-executable-symbolic');
-        this._dirty = true;
-        this.menu.connect('open-state-changed', (_menu, open) => {
-            if (open && this._dirty && this._snapshot)
-                this._renderCards(this._snapshot);
-        });
+        this._statusIcon = this._addIndicator();
+        this._menuToggle = new DriveSyncMenu(this._iconDirectory);
+        this.quickSettingsItems.push(this._menuToggle);
         this._unsubscribe = provider.subscribe(snapshot => this._render(snapshot));
     }
 
     _render(snapshot) {
-        const cloud = new Gio.FileIcon({
-            file: this._directory.get_child(`${snapshot.panelIcon}.svg`),
+        this._statusIcon.gicon = new Gio.FileIcon({
+            file: this._iconDirectory.get_child(`${snapshot.panelIcon}.svg`),
         });
-        this._statusIcon.gicon = cloud;
-        this.accessible_name = `DriveSync: ${snapshot.home.title}`;
-        this._snapshot = snapshot;
-        this._dirty = true;
-        if (this.menu.isOpen)
-            this._renderCards(snapshot);
-        else if (snapshot.availability !== AVAILABILITY.AVAILABLE)
-            this._section.removeAll();
-    }
-
-    _renderCards(snapshot) {
-        this._dirty = false;
-        const cloud = this._statusIcon.gicon;
-        this._section.removeAll();
-        const addCard = (name, status, icon, gicon = null) => {
-            const item = new PopupMenu.PopupBaseMenuItem({
-                reactive: false, can_focus: false, style_class: 'drivesync-card',
-            });
-            item.accessible_name = [name, status.title, status.description].filter(Boolean).join('. ');
-            const leading = new St.Icon({style_class: 'drivesync-card-icon',
-                y_align: Clutter.ActorAlign.CENTER});
-            if (gicon)
-                leading.gicon = gicon;
-            else
-                leading.icon_name = icon;
-            item.add_child(leading);
-            const labels = verticalBox({x_expand: true, style_class: 'drivesync-card-labels'});
-            labels.add_child(new St.Label({text: name, style_class: 'drivesync-card-title'}));
-            labels.add_child(statusRow(status, status.title));
-            item.add_child(labels);
-            this._section.addMenuItem(item);
-        };
-        addCard('DriveSync', snapshot.home, null, cloud);
-        if (snapshot.accounts.length)
-            this._section.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
-        for (const account of snapshot.accounts) {
-            const google = account.provider === 'Google Drive';
-            const providerIcon = google
-                ? new Gio.FileIcon({file: this._directory.get_child('google-drive.svg')})
-                : null;
-            addCard(account.name, account, 'network-server-symbolic', providerIcon);
-        }
+        this._statusIcon.accessible_name = `DriveSync: ${snapshot.home.title}`;
+        this._menuToggle.render(snapshot);
     }
 
     destroy() {
         this._unsubscribe?.();
+        this._unsubscribe = null;
+        this.quickSettingsItems.forEach(item => item.destroy());
+        this.quickSettingsItems = [];
         super.destroy();
     }
 });
@@ -179,21 +163,10 @@ export default class DriveSyncExtension extends Extension {
     enable() {
         this._provider = new DbusProvider(_);
         this._indicator = new DriveSyncIndicator(this._provider, this.dir);
-        Main.panel.addToStatusArea(this.uuid, this._indicator, 0, 'right');
-        this._quickIndicator = new QuickSettings.SystemIndicator();
-        this._quickMenu = new DriveSyncMenu();
-        this._quickIndicator.quickSettingsItems.push(this._quickMenu);
-        Main.panel.statusArea.quickSettings.addExternalIndicator(this._quickIndicator);
-        this._quickUnsubscribe = this._provider.subscribe(snapshot => this._quickMenu.render(snapshot));
+        Main.panel.statusArea.quickSettings.addExternalIndicator(this._indicator);
     }
 
     disable() {
-        this._quickUnsubscribe?.();
-        this._quickUnsubscribe = null;
-        this._quickMenu?.destroy();
-        this._quickMenu = null;
-        this._quickIndicator?.destroy();
-        this._quickIndicator = null;
         this._indicator?.destroy();
         this._indicator = null;
         this._provider?.dispose();
