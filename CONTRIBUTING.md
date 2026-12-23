@@ -25,10 +25,11 @@ journalctl --user -b | grep -iE 'gnome-shell|drivesync'
 
 ## Code boundaries
 
-- `extension.js`: layout of the system indicator and Quick Settings menu, lifecycle.
+- `extension.js`: layout of the system indicator, separate panel button and menus, lifecycle.
+- `prefs.js` and `schemas/`: extension preferences. Run `make schemas` after changing the schema.
 - `provider/dbusProvider.js`: read-only session bus subscription.
 - `provider/snapshot.js`: snapshot validation and local unavailable/incompatible fallbacks.
-- `stylesheet.css`: Quick Settings menu styling.
+- `stylesheet.css`: menu styling.
 
 DriveSync publishes the Home cards (texts, translations, icons and tone). Render them
 unchanged; never classify synchronization states, map states to icons or compose

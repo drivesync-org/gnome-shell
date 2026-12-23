@@ -1,11 +1,14 @@
 .DEFAULT_GOAL := test
 FEDORA ?= 45
-.PHONY: test rpm packages translations
+.PHONY: test rpm packages translations schemas
 translations:
 	mkdir -p locale/pt_BR/LC_MESSAGES
 	msgfmt --check --check-format po/pt_BR.po -o locale/pt_BR/LC_MESSAGES/drivesync-gnome-shell.mo
 
-test: translations
+schemas:
+	glib-compile-schemas --strict schemas
+
+test: translations schemas
 	msgcmp po/pt_BR.po po/drivesync-gnome-shell.pot
 	node --experimental-default-type=module tests/snapshot.mjs
 	GIO_USE_VFS=local dbus-run-session -- gjs -m tests/dbus.js
@@ -41,5 +44,5 @@ publish-tag:
 	@python3 scripts/release/prepare-release.py --publish "$$DRIVESYNC_RELEASE_VERSION"
 
 .PHONY: publish-devel
-publish-devel: translations
+publish-devel: translations schemas
 	sh scripts/install-devel.sh

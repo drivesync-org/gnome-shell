@@ -37,3 +37,23 @@ msgstr "Versão incompatível do DriveSync"
 #: provider/snapshot.js:56
 msgid "Update DriveSync and this extension to compatible versions."
 msgstr "Atualize o DriveSync e esta extensão para versões compatíveis."
+
+#: prefs.js
+msgid "Icon Position"
+msgstr "Posição do ícone"
+
+#: prefs.js
+msgid "With the System Icons"
+msgstr "Junto com os ícones do sistema"
+
+#: prefs.js
+msgid "Clicking opens Quick Settings, where DriveSync has its own tile"
+msgstr "O clique abre as configurações rápidas, onde o DriveSync tem seu próprio bloco"
+
+#: prefs.js
+msgid "Separate in the Top Bar"
+msgstr "Separado na barra superior"
+
+#: prefs.js
+msgid "Clicking opens a menu with your accounts"
+msgstr "O clique abre um menu com suas contas"

@@ -21,6 +21,7 @@ if (GLib.getenv('LANGUAGE') === 'pt_BR') {
     equal(incompatible(_).home.description,
         'Atualize o DriveSync e esta extensão para versões compatíveis.');
     equal(_('Open DriveSync'), 'Abrir DriveSync');
+    equal(_('Icon Position'), 'Posição do ícone');
     equal(_('Application not found: %s').replace('%s', 'app'), 'Aplicativo não encontrado: app');
 } else {
     equal(unavailable(_).home.title, 'DriveSync unavailable');
