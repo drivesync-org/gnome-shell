@@ -11,7 +11,7 @@ Thank you for contributing. This project is an **experimental GNOME Shell extens
 
 ## Local development
 
-Follow the [installation steps](README.md#install-from-source-per-user).
+Follow the [installation steps](README.md#other-distributions).
 
 After changing code, reinstall and reload it in a new GNOME session if required. Test live synchronization, owner loss, restart and privacy changes and verify that disabling the extension removes the icon and tile without errors.
 
@@ -50,4 +50,4 @@ Do not open network connections or read DriveSync local data from the D-Bus prov
 2. Validation of user-facing layout and accessibility.
 3. Reproducible source and distro packages (RPM, DEB and Arch), incrementally.
 
-Branch CI and SemVer tag release packaging cover Fedora 44, 45 and Rawhide. See README.md for the publication environment and live acceptance procedure.
+Branch CI and SemVer tag release packaging cover Fedora 44, 45 and Rawhide.
