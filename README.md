@@ -64,9 +64,13 @@ file names and local folder paths.
 
 Open the extension's settings in the **Extensions** app and pick an **Icon Position**:
 
+<img src="docs/preferences.png" alt="Extension settings with the two icon position options" width="600">
+
 - **With the System Icons** (default): clicking opens Quick Settings, where DriveSync has
   its own tile.
 - **Separate in the Top Bar**: clicking opens a menu with your accounts.
+
+<img src="docs/icon-separate.png" alt="DriveSync as a separate top bar button, with its menu showing two synchronized accounts" width="400">
 
 This option is not available in version 0.1.1 or earlier.
 
