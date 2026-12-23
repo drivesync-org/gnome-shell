@@ -4,6 +4,7 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Clutter from 'gi://Clutter';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as QuickSettings from 'resource:///org/gnome/shell/ui/quickSettings.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {Extension, gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
@@ -54,11 +55,81 @@ function statusRow(status, name) {
     return row;
 }
 
-const DriveSyncMenu = GObject.registerClass(
-class DriveSyncMenu extends QuickSettings.QuickMenuToggle {
+function statusIconDirectory(directory) {
+    return directory.get_child('icons').get_child('hicolor')
+        .get_child('scalable').get_child('status');
+}
+
+function cardItem(name, status, iconProperties) {
+    const item = new PopupMenu.PopupBaseMenuItem({
+        reactive: false, can_focus: false, style_class: 'drivesync-card',
+    });
+    item.accessible_name = [name, status.title, status.description]
+        .filter(Boolean).join('. ');
+    item.add_child(new St.Icon({
+        ...iconProperties,
+        style_class: 'drivesync-card-icon',
+        y_align: Clutter.ActorAlign.CENTER,
+    }));
+    const labels = verticalBox({x_expand: true, style_class: 'drivesync-card-labels'});
+    labels.add_child(new St.Label({text: name, style_class: 'drivesync-card-title'}));
+    labels.add_child(statusRow(status, status.title));
+    item.add_child(labels);
+    return item;
+}
+
+// Fills a menu with the account cards and the application action. Shared by the
+// Quick Settings tile and the separate panel button.
+class AccountsMenu {
+    constructor(menu, iconDirectory, header = null) {
+        this._menu = menu;
+        this._iconDirectory = iconDirectory;
+        // Account cards are only built while the menu is visible. Connect before
+        // adding separators, which hide themselves next to an empty section.
+        this._dirty = true;
+        menu.connect('open-state-changed', (_menu, open) => {
+            if (open && this._dirty && this._snapshot)
+                this._renderAccounts();
+        });
+        if (header) {
+            menu.addMenuItem(header);
+            this._headerSeparator = new PopupMenu.PopupSeparatorMenuItem();
+            menu.addMenuItem(this._headerSeparator);
+        }
+        this._accounts = new PopupMenu.PopupMenuSection();
+        menu.addMenuItem(this._accounts);
+        menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
+        menu.addAction(_('Open DriveSync'), openDriveSync);
+    }
+
+    render(snapshot) {
+        this._snapshot = snapshot;
+        this._dirty = true;
+        if (this._menu.isOpen)
+            this._renderAccounts();
+        else if (snapshot.availability !== AVAILABILITY.AVAILABLE)
+            this._accounts.removeAll();
+    }
+
+    _renderAccounts() {
+        this._dirty = false;
+        this._accounts.removeAll();
+        // Separators only update themselves when the menu opens.
+        if (this._headerSeparator)
+            this._headerSeparator.visible = this._snapshot.accounts.length > 0;
+        for (const account of this._snapshot.accounts) {
+            const icon = account.provider === 'Google Drive'
+                ? {gicon: new Gio.FileIcon({file: this._iconDirectory.get_child('google-drive.svg')})}
+                : {icon_name: 'network-server-symbolic'};
+            this._accounts.addMenuItem(cardItem(account.name, account, icon));
+        }
+    }
+}
+
+const DriveSyncToggle = GObject.registerClass(
+class DriveSyncToggle extends QuickSettings.QuickMenuToggle {
     _init(iconDirectory) {
         super._init({title: 'DriveSync', toggleMode: false});
-        this._iconDirectory = iconDirectory;
         this._availability = AVAILABILITY.UNAVAILABLE;
         this.connect('clicked', () => {
             if (this._availability === AVAILABILITY.UNAVAILABLE) {
@@ -76,56 +147,16 @@ class DriveSyncMenu extends QuickSettings.QuickMenuToggle {
                 this.menu.open();
             }
         });
-        this._accounts = new PopupMenu.PopupMenuSection();
-        this.menu.addMenuItem(this._accounts);
-        this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
-        this.menu.addAction(_('Open DriveSync'), openDriveSync);
-        // Account cards are only built while the menu is visible.
-        this._dirty = true;
-        this.menu.connect('open-state-changed', (_menu, open) => {
-            if (open && this._dirty && this._snapshot)
-                this._renderAccounts();
-        });
+        this._accountsMenu = new AccountsMenu(this.menu, iconDirectory);
     }
 
     render(snapshot) {
-        this._snapshot = snapshot;
         this._availability = snapshot.availability;
         this.icon_name = snapshot.home.icon;
         this.checked = snapshot.availability === AVAILABILITY.AVAILABLE;
         this.subtitle = snapshot.home.title;
         this.menu.setHeader(snapshot.home.icon, 'DriveSync', snapshot.home.title);
-        this._dirty = true;
-        if (this.menu.isOpen)
-            this._renderAccounts();
-        else if (snapshot.availability !== AVAILABILITY.AVAILABLE)
-            this._accounts.removeAll();
-    }
-
-    _renderAccounts() {
-        this._dirty = false;
-        this._accounts.removeAll();
-        for (const account of this._snapshot.accounts) {
-            const item = new PopupMenu.PopupBaseMenuItem({
-                reactive: false, can_focus: false, style_class: 'drivesync-card',
-            });
-            item.accessible_name = [account.name, account.title, account.description]
-                .filter(Boolean).join('. ');
-            const leading = new St.Icon({
-                style_class: 'drivesync-card-icon',
-                y_align: Clutter.ActorAlign.CENTER,
-            });
-            if (account.provider === 'Google Drive')
-                leading.gicon = new Gio.FileIcon({file: this._iconDirectory.get_child('google-drive.svg')});
-            else
-                leading.icon_name = 'network-server-symbolic';
-            item.add_child(leading);
-            const labels = verticalBox({x_expand: true, style_class: 'drivesync-card-labels'});
-            labels.add_child(new St.Label({text: account.name, style_class: 'drivesync-card-title'}));
-            labels.add_child(statusRow(account, account.title));
-            item.add_child(labels);
-            this._accounts.addMenuItem(item);
-        }
+        this._accountsMenu.render(snapshot);
     }
 });
 
@@ -134,10 +165,9 @@ const DriveSyncIndicator = GObject.registerClass(
 class DriveSyncIndicator extends QuickSettings.SystemIndicator {
     _init(provider, directory) {
         super._init();
-        this._iconDirectory = directory.get_child('icons').get_child('hicolor')
-            .get_child('scalable').get_child('status');
+        this._iconDirectory = statusIconDirectory(directory);
         this._statusIcon = this._addIndicator();
-        this._menuToggle = new DriveSyncMenu(this._iconDirectory);
+        this._menuToggle = new DriveSyncToggle(this._iconDirectory);
         this.quickSettingsItems.push(this._menuToggle);
         this._unsubscribe = provider.subscribe(snapshot => this._render(snapshot));
     }
@@ -159,14 +189,59 @@ class DriveSyncIndicator extends QuickSettings.SystemIndicator {
     }
 });
 
+// A top bar button of its own, whose click opens the accounts directly.
+const DriveSyncButton = GObject.registerClass(
+class DriveSyncButton extends PanelMenu.Button {
+    _init(provider, directory) {
+        super._init(0.5, 'DriveSync');
+        this._iconDirectory = statusIconDirectory(directory);
+        this._statusIcon = new St.Icon({style_class: 'system-status-icon'});
+        this.add_child(this._statusIcon);
+        this._home = new PopupMenu.PopupMenuSection();
+        this._accountsMenu = new AccountsMenu(this.menu, this._iconDirectory, this._home);
+        this._unsubscribe = provider.subscribe(snapshot => this._render(snapshot));
+    }
+
+    _render(snapshot) {
+        const gicon = new Gio.FileIcon({
+            file: this._iconDirectory.get_child(`${snapshot.panelIcon}.svg`),
+        });
+        this._statusIcon.gicon = gicon;
+        this.accessible_name = `DriveSync: ${snapshot.home.title}`;
+        this._home.removeAll();
+        this._home.addMenuItem(cardItem('DriveSync', snapshot.home, {gicon}));
+        this._accountsMenu.render(snapshot);
+    }
+
+    destroy() {
+        this._unsubscribe?.();
+        this._unsubscribe = null;
+        super.destroy();
+    }
+});
+
 export default class DriveSyncExtension extends Extension {
     enable() {
         this._provider = new DbusProvider(_);
-        this._indicator = new DriveSyncIndicator(this._provider, this.dir);
-        Main.panel.statusArea.quickSettings.addExternalIndicator(this._indicator);
+        this._settings = this.getSettings();
+        this._settings.connectObject('changed::icon-position', () => this._placeIcon(), this);
+        this._placeIcon();
+    }
+
+    _placeIcon() {
+        this._indicator?.destroy();
+        if (this._settings.get_string('icon-position') === 'panel-button') {
+            this._indicator = new DriveSyncButton(this._provider, this.dir);
+            Main.panel.addToStatusArea(this.uuid, this._indicator);
+        } else {
+            this._indicator = new DriveSyncIndicator(this._provider, this.dir);
+            Main.panel.statusArea.quickSettings.addExternalIndicator(this._indicator);
+        }
     }
 
     disable() {
+        this._settings?.disconnectObject(this);
+        this._settings = null;
         this._indicator?.destroy();
         this._indicator = null;
         this._provider?.dispose();

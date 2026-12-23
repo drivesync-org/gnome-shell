@@ -10,6 +10,7 @@ Source0: %{name}-%{version}.tar.gz
 BuildArch: noarch
 BuildRequires: (glibc-langpack-en or glibc-all-langpacks)
 BuildRequires: gettext
+BuildRequires: glib2
 BuildRequires: make
 BuildRequires: git-core
 BuildRequires: nodejs
@@ -27,7 +28,7 @@ DriveSync is not required to install or load the extension.
 %autosetup
 
 %build
-make translations
+make translations schemas
 
 %check
 msgcmp po/pt_BR.po po/drivesync-gnome-shell.pot
@@ -39,7 +40,7 @@ python3 -m unittest discover -s tests -p 'test_release.py'
 
 %install
 mkdir -p %{buildroot}%{_datadir}/gnome-shell/extensions/%{uuid}
-cp -r extension.js metadata.json stylesheet.css provider locale icons %{buildroot}%{_datadir}/gnome-shell/extensions/%{uuid}/
+cp -r extension.js prefs.js metadata.json stylesheet.css provider locale icons schemas %{buildroot}%{_datadir}/gnome-shell/extensions/%{uuid}/
 
 %files
 %license LICENSE
