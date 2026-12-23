@@ -60,6 +60,16 @@ DriveSync and turn on **Share Synchronization Details** under
 **Preferences → Desktop Integration**. This also lets other apps in your session see
 file names and local folder paths.
 
+## Choose where the icon appears
+
+Open the extension's settings in the **Extensions** app and pick an **Icon Position**:
+
+- **With the System Icons** (default): clicking opens Quick Settings, where DriveSync has
+  its own tile.
+- **Separate in the Top Bar**: clicking opens a menu with your accounts.
+
+This option is not available in version 0.1.1 or earlier.
+
 ## Update
 
 - **Fedora:** run `sudo dnf upgrade`.
