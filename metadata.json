@@ -9,5 +9,6 @@
   "version": 9,
   "url": "https://github.com/drivesync-org/gnome-shell",
   "version-name": "0.1.1",
-  "gettext-domain": "drivesync-gnome-shell"
+  "gettext-domain": "drivesync-gnome-shell",
+  "settings-schema": "org.gnome.shell.extensions.drivesync"
 }

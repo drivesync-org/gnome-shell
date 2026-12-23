@@ -41,3 +41,23 @@ msgstr ""
 #: provider/snapshot.js:56
 msgid "Update DriveSync and this extension to compatible versions."
 msgstr ""
+
+#: prefs.js
+msgid "Icon Position"
+msgstr ""
+
+#: prefs.js
+msgid "With the System Icons"
+msgstr ""
+
+#: prefs.js
+msgid "Clicking opens Quick Settings, where DriveSync has its own tile"
+msgstr ""
+
+#: prefs.js
+msgid "Separate in the Top Bar"
+msgstr ""
+
+#: prefs.js
+msgid "Clicking opens a menu with your accounts"
+msgstr ""

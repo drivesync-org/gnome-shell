@@ -19,6 +19,9 @@ __pycache__/
 # Compiled translations
 /locale/
 
+# Compiled settings schema
+/schemas/gschemas.compiled
+
 !.vscode/
 .vscode/*
 !.vscode/launch.json
