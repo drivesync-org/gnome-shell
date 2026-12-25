@@ -167,7 +167,7 @@ class DriveSyncIslandRow extends St.BoxLayout {
 // receives cancellation requests through onCancel(id). getIcon() returns the panel
 // icon that STYLE.ICON places the island under.
 export class DownloadIsland {
-    constructor({style, getIcon, onCancel}) {
+    constructor({style, getIcon, onCancel, onResize}) {
         this._style = style;
         this._getIcon = getIcon;
         this._onCancel = onCancel;
@@ -247,6 +247,7 @@ export class DownloadIsland {
         Main.uiGroup.set_child_below_sibling(this._clip, Main.layoutManager.panelBox);
 
         this._clip.connect('notify::width', () => this._place());
+        this._clip.connect('notify::height', () => onResize());
         Main.layoutManager.connectObject('monitors-changed', () => this._place(), this);
         Main.layoutManager.panelBox.connectObject('notify::allocation', () => this._place(), this);
         Main.panel.connectObject('style-changed', () => this._matchPanel(), this);
@@ -265,6 +266,11 @@ export class DownloadIsland {
     setDownloads(downloads) {
         this._batch.update(downloads, now());
         this._refresh();
+    }
+
+    // Space taken below the DriveSync icon, for whatever else opens there.
+    get heightBelowIcon() {
+        return this._style === STYLE.ICON ? this._clip.height : 0;
     }
 
     _place() {

@@ -142,8 +142,9 @@ class AccountsMenu {
 // A read-only summary shown under the icon while the pointer rests on it. It
 // never takes pointer events, so clicks still reach GNOME's own button.
 class HoverSummary {
-    constructor(indicator, systemMenu) {
+    constructor(indicator, systemMenu, getInset) {
         this._indicator = indicator;
+        this._getInset = getInset;
         this._systemMenu = systemMenu;
         this._timeout = 0;
         this._box = verticalBox({
@@ -159,6 +160,12 @@ class HoverSummary {
         this._snapshot = snapshot;
         if (this._box.visible)
             this._show();
+    }
+
+    // Follows the download island, which can be open right below the icon.
+    arrange() {
+        if (this._box.visible)
+            this._place();
     }
 
     _hoverChanged() {
@@ -238,7 +245,7 @@ class HoverSummary {
         const rightmost = monitor.x + monitor.width - boxWidth - gap;
         this._box.set_position(
             Math.round(Math.max(monitor.x + gap, Math.min(rightmost, left))),
-            Math.round(y + height + gap));
+            Math.round(y + height + this._getInset() + gap));
     }
 
     _hide() {
@@ -294,10 +301,11 @@ class DriveSyncToggle extends QuickSettings.QuickMenuToggle {
 // Shown inside GNOME's own system indicators, next to network, sound and battery.
 const DriveSyncIndicator = GObject.registerClass(
 class DriveSyncIndicator extends QuickSettings.SystemIndicator {
-    _init(provider, directory, settings, systemMenu) {
+    _init(provider, directory, settings, systemMenu, getInset) {
         super._init();
         this._settings = settings;
         this._systemMenu = systemMenu;
+        this._getInset = getInset;
         this._iconDirectory = statusIconDirectory(directory);
         this._statusIcon = this._addIndicator();
         this._menuToggle = new DriveSyncToggle(this._iconDirectory);
@@ -307,11 +315,15 @@ class DriveSyncIndicator extends QuickSettings.SystemIndicator {
         this._syncSummary();
     }
 
+    arrangeSummary() {
+        this._summary?.arrange();
+    }
+
     _syncSummary() {
         this._summary?.destroy();
         this._summary = null;
         if (this._settings.get_boolean('hover-summary')) {
-            this._summary = new HoverSummary(this, this._systemMenu);
+            this._summary = new HoverSummary(this, this._systemMenu, this._getInset);
             this._summary.render(this._snapshot);
         }
     }
@@ -395,6 +407,7 @@ export default class DriveSyncExtension extends Extension {
             style: this._settings.get_string('island-style'),
             getIcon: () => this._indicator,
             onCancel: id => this._demo.cancel(id),
+            onResize: () => this._indicator?.arrangeSummary?.(),
         });
         this._demo = new DownloadDemo(downloads => this._island.setDownloads(downloads));
     }
@@ -428,7 +441,8 @@ export default class DriveSyncExtension extends Extension {
         } else {
             const {quickSettings} = Main.panel.statusArea;
             this._indicator = new DriveSyncIndicator(this._provider, this.dir,
-                this._settings, quickSettings.menu);
+                this._settings, quickSettings.menu,
+                () => this._island?.heightBelowIcon ?? 0);
             quickSettings.addExternalIndicator(this._indicator);
         }
         if (this._simulated)
