@@ -23,7 +23,8 @@ const HOVER_DELAY_MS = 300;
 function openDriveSync() {
     const app = Gio.DesktopAppInfo.new(APP_ID);
     if (app) {
-        app.launch([], null);
+        // Without it, the Shell announces the window instead of bringing it up.
+        app.launch([], global.create_app_launch_context(0, -1));
         return;
     }
     Main.notify('DriveSync', _('Application not found: %s').format(APP_ID));
