@@ -5,13 +5,20 @@ See whether your files are synchronized without opening
 
 This optional extension adds DriveSync to the GNOME top bar and Quick Settings menu.
 
-<img src="docs/screenshot.png" alt="DriveSync in the GNOME Quick Settings menu, showing two synchronized accounts" width="450">
+<img src="docs/screenshot.png" alt="DriveSync in the GNOME Quick Settings menu, showing a Google Drive and a Dropbox account, both synchronized" width="450">
 
 ## What it does
 
 - Shows a cloud icon in the top bar with the current synchronization status.
 - Lists your accounts and the status of each one in Quick Settings.
+- Shows the progress of your downloads in a small panel below the top bar, where you can also
+  stop them.
+- Asks there before files go to the trash, so you can answer without opening DriveSync.
 - Opens DriveSync from the same menu.
+
+<img src="docs/download.png" alt="A small panel below the clock with the name of a file, its progress at 41% and the icons to stop the download or hide the panel" width="500">
+
+You can turn off each of these extras in the [settings](#settings).
 
 DriveSync keeps synchronizing your files with or without the extension.
 
@@ -59,17 +66,27 @@ DriveSync and turn on **Share Synchronization Details** under
 **Preferences → Desktop Integration**. This also lets other apps in your session see
 file names and local folder paths.
 
+## Settings
+
+Open the **Extensions** app and choose the settings of **DriveSync GNOME Shell**:
+
+<img src="docs/preferences.png" alt="Extension settings: icon position, accounts on hover, download progress, deletions, the three panel styles and automatic synchronization" width="500">
+
+- **Icon Position:** where the DriveSync icon appears. See [below](#choose-where-the-icon-appears).
+- **Show Accounts on Hover:** shows your accounts when you point at the icon.
+- **Download Progress:** shows the panel while a file is being downloaded.
+- **Deletions Waiting for You:** asks about deletions in the same panel.
+- **Minimal**, **Compact** and **Next to the Icon:** the [styles of the panel](#download-progress).
+- **Include Automatic Synchronization:** also shows the files that DriveSync sends and receives
+  by itself.
+
 ## Choose where the icon appears
-
-Open the extension's settings in the **Extensions** app and pick an **Icon Position**:
-
-<img src="docs/preferences.png" alt="Extension settings with the two icon position options" width="600">
 
 - **With the System Icons** (default): point at the icon to see your accounts. Clicking
   opens Quick Settings, where DriveSync has its own tile.
 - **Separate in the Top Bar**: clicking opens the same menu with your accounts.
 
-<img src="docs/icon-separate.png" alt="DriveSync as a separate top bar button, with its menu showing two synchronized accounts" width="400">
+<img src="docs/icon-separate.png" alt="DriveSync as a separate top bar button, with its menu showing a Google Drive and a Dropbox account, both synchronized" width="400">
 
 ## Download progress
 
@@ -102,8 +119,7 @@ information and a shortcut to DriveSync:
 
 The panel follows the color and the transparency of your top bar.
 
-You can also turn on **Include Automatic Synchronization** to see the files that DriveSync
-sends and receives by itself. These cannot be cancelled there.
+The files that appear with **Include Automatic Synchronization** cannot be cancelled there.
 
 File names only appear while **Share Synchronization Details** is on in DriveSync's settings.
 
