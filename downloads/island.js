@@ -11,6 +11,9 @@ import {DownloadBatch, STATE, fraction} from './batch.js';
 const SLIDE_TIME = 300;
 const PROGRESS_TIME = 200;
 const EAR_SIZE = 14;
+// How far the island goes under the top bar. With fractional scaling the edge of the bar
+// can end inside a pixel, and touching edges would let the desktop show between them.
+const OVERLAP = 1;
 const MAX_ROWS = 5;
 
 const UPLOAD_ICON = 'send-to-symbolic';
@@ -45,7 +48,7 @@ class DriveSyncIslandEar extends St.DrawingArea {
         const {scaleFactor} = St.ThemeContext.get_for_stage(global.stage);
         super._init({
             width: EAR_SIZE * scaleFactor,
-            height: EAR_SIZE * scaleFactor,
+            height: EAR_SIZE * scaleFactor + OVERLAP,
             y_align: Clutter.ActorAlign.START,
         });
         this._left = left;
@@ -288,7 +291,7 @@ export class DownloadIsland {
             x = Math.clamp(left + width / 2 - monitor.x - this._clip.width / 2, 0, room);
         }
         this._clip.set_position(
-            monitor.x + Math.round(x), Math.round(panelBox.y + panelBox.height));
+            monitor.x + Math.round(x), Math.floor(panelBox.y + panelBox.height) - OVERLAP);
     }
 
     _matchPanel() {
