@@ -74,6 +74,30 @@ Open the extension's settings in the **Extensions** app and pick an **Icon Posit
 
 This option is not available in version 0.1.1 or earlier.
 
+## Download progress
+
+> [!NOTE]
+> Under development and not in any release yet. DriveSync does not send its downloads to
+> the extension so far; the recordings below use simulated ones.
+
+When a file takes more than a moment to download, a small panel slides out of the top bar
+and leaves by itself when it finishes. It gives way to notifications, the calendar and
+full-screen windows. In the extension's settings you can turn it off or pick a style:
+
+- **Minimal** (default): only the percentage. Point at it to see the file and cancel.
+
+  <img src="docs/downloads-minimal.gif" alt="A small tab below the clock showing the download percentage, which grows to show the file name when the pointer is over it" width="600">
+
+- **Compact:** always shows the file, its progress and a button to cancel. With several
+  downloads, click to see the list.
+
+  <img src="docs/downloads-compact.gif" alt="A panel below the clock with the overall progress of three downloads, opened into a list where one of them is cancelled" width="600">
+
+- **Next to the Icon:** the same as Compact, below the DriveSync icon. In any style, a
+  failed download stays until you close it, as shown here.
+
+  <img src="docs/downloads-icon.gif" alt="A panel below the DriveSync icon showing a download that fails and is then closed" width="600">
+
 ## Update
 
 - **Fedora:** run `sudo dnf upgrade`.
