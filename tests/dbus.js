@@ -2,11 +2,13 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import {DbusProvider} from '../provider/dbusProvider.js';
+import {TransfersProvider} from '../provider/transfers.js';
 
 const NAME = 'com.rtosta.DriveSync.Desktop';
 const PATH = '/com/rtosta/DriveSync/Desktop';
 const IFACE = 'com.rtosta.DriveSync.Indicator1';
 const xml = `<node><interface name="${IFACE}"><property name="ApiVersion" type="u" access="read"/><property name="Presentation" type="a{sv}" access="read"/></interface></node>`;
+const transfersXml = `<node><interface name="com.rtosta.DriveSync.Transfers1"><property name="ApiVersion" type="u" access="read"/><property name="Transfers" type="aa{sv}" access="read"/><method name="Cancel"><arg type="s" direction="in"/><arg type="b" direction="out"/></method></interface></node>`;
 const delay = ms => new Promise(resolve => GLib.timeout_add(GLib.PRIORITY_DEFAULT, ms, () => { resolve(); return GLib.SOURCE_REMOVE; }));
 function assert(condition, message) { if (!condition) throw new Error(message); }
 const provider = new DbusProvider();
@@ -77,7 +79,41 @@ try {
     apiVersion = 1;
     name = Gio.bus_own_name_on_connection(bus, NAME, Gio.BusNameOwnerFlags.NONE, null, null);
     await until(() => latest.availability === 'incompatible');
-    print('D-Bus cards, privacy, stale revision, incompatibility, owner loss and restart tests passed');
+    Gio.bus_unown_name(name); name = 0;
+
+    // A DriveSync without the transfers interface shows nothing and causes no error.
+    let listed = null;
+    const transfers = new TransfersProvider({automatic: false, onChange: list => { listed = list; }});
+    name = Gio.bus_own_name_on_connection(bus, NAME, Gio.BusNameOwnerFlags.NONE, null, null);
+    await delay(300);
+    assert(listed.length === 0, 'No transfers from an older DriveSync');
+    Gio.bus_unown_name(name); name = 0;
+
+    let active = ['1', '2'];
+    const variant = () => new GLib.Variant('aa{sv}', active.map(id => ({
+        id: new GLib.Variant('s', id), direction: new GLib.Variant('s', 'download'),
+        state: new GLib.Variant('s', 'running'), requested: new GLib.Variant('b', true),
+        cancellable: new GLib.Variant('b', true), completed: new GLib.Variant('t', 5)})));
+    const service = Gio.DBusExportedObject.wrapJSObject(transfersXml, {
+        ApiVersion: 0,
+        get Transfers() { return variant().deepUnpack(); },
+        Cancel(id) {
+            active = active.filter(other => other !== id);
+            service.emit_property_changed('Transfers', variant());
+            return true;
+        },
+    });
+    service.export(bus, PATH);
+    name = Gio.bus_own_name_on_connection(bus, NAME, Gio.BusNameOwnerFlags.NONE, null, null);
+    await until(() => listed.length === 2);
+    assert(listed[0].received === 5 && listed[0].name === null, 'Measurement without a name');
+    transfers.cancel('1');
+    await until(() => listed.length === 1 && listed[0].transfer === '2');
+    Gio.bus_unown_name(name); name = 0;
+    await until(() => listed.length === 0);
+    transfers.dispose();
+    service.unexport();
+    print('D-Bus cards, privacy, stale revision, incompatibility, owner loss, restart and transfer tests passed');
 } finally {
     if (name) Gio.bus_unown_name(name);
     object.unexport(); provider.dispose();

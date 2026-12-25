@@ -10,7 +10,10 @@ import * as QuickSettings from 'resource:///org/gnome/shell/ui/quickSettings.js'
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {Extension, gettext as _, ngettext} from 'resource:///org/gnome/shell/extensions/extension.js';
 import {DbusProvider} from './provider/dbusProvider.js';
+import {TransfersProvider} from './provider/transfers.js';
 import {AVAILABILITY} from './provider/snapshot.js';
+import {DownloadIsland} from './downloads/island.js';
+import {DownloadDemo} from './downloads/demo.js';
 
 const APP_ID = 'com.rtosta.DriveSync.desktop';
 // Skips the summary when the pointer only crosses the icon.
@@ -140,8 +143,9 @@ class AccountsMenu {
 // A read-only summary shown under the icon while the pointer rests on it. It
 // never takes pointer events, so clicks still reach GNOME's own button.
 class HoverSummary {
-    constructor(indicator, systemMenu) {
+    constructor(indicator, systemMenu, getInset) {
         this._indicator = indicator;
+        this._getInset = getInset;
         this._systemMenu = systemMenu;
         this._timeout = 0;
         this._box = verticalBox({
@@ -157,6 +161,12 @@ class HoverSummary {
         this._snapshot = snapshot;
         if (this._box.visible)
             this._show();
+    }
+
+    // Follows the download island, which can be open right below the icon.
+    arrange() {
+        if (this._box.visible)
+            this._place();
     }
 
     _hoverChanged() {
@@ -236,7 +246,7 @@ class HoverSummary {
         const rightmost = monitor.x + monitor.width - boxWidth - gap;
         this._box.set_position(
             Math.round(Math.max(monitor.x + gap, Math.min(rightmost, left))),
-            Math.round(y + height + gap));
+            Math.round(y + height + this._getInset() + gap));
     }
 
     _hide() {
@@ -292,10 +302,11 @@ class DriveSyncToggle extends QuickSettings.QuickMenuToggle {
 // Shown inside GNOME's own system indicators, next to network, sound and battery.
 const DriveSyncIndicator = GObject.registerClass(
 class DriveSyncIndicator extends QuickSettings.SystemIndicator {
-    _init(provider, directory, settings, systemMenu) {
+    _init(provider, directory, settings, systemMenu, getInset) {
         super._init();
         this._settings = settings;
         this._systemMenu = systemMenu;
+        this._getInset = getInset;
         this._iconDirectory = statusIconDirectory(directory);
         this._statusIcon = this._addIndicator();
         this._menuToggle = new DriveSyncToggle(this._iconDirectory);
@@ -305,11 +316,15 @@ class DriveSyncIndicator extends QuickSettings.SystemIndicator {
         this._syncSummary();
     }
 
+    arrangeSummary() {
+        this._summary?.arrange();
+    }
+
     _syncSummary() {
         this._summary?.destroy();
         this._summary = null;
         if (this._settings.get_boolean('hover-summary')) {
-            this._summary = new HoverSummary(this, this._systemMenu);
+            this._summary = new HoverSummary(this, this._systemMenu, this._getInset);
             this._summary.render(this._snapshot);
         }
     }
@@ -371,8 +386,74 @@ export default class DriveSyncExtension extends Extension {
     enable() {
         this._provider = new DbusProvider(_);
         this._settings = this.getSettings();
-        this._settings.connectObject('changed::icon-position', () => this._placeIcon(), this);
+        this._settings.connectObject(
+            'changed::icon-position', () => this._placeIcon(),
+            'changed::download-island', () => this._syncIsland(),
+            'changed::island-automatic', () => this._syncIsland(),
+            'changed::island-style', () => this._syncIsland(), this);
         this._placeIcon();
+        this._syncIsland();
+    }
+
+    // The Devel extension also offers simulated downloads.
+    get _isDevel() {
+        return this.uuid.startsWith('drivesync-devel@');
+    }
+
+    _syncIsland() {
+        this._removeIsland();
+        if (!this._settings.get_boolean('download-island'))
+            return;
+        const island = new DownloadIsland({
+            style: this._settings.get_string('island-style'),
+            getIcon: () => this._indicator,
+            // Each source ignores what the other one lists.
+            onCancel: transfer => {
+                this._transfers.cancel(transfer);
+                this._demo?.cancel(transfer);
+            },
+            onResize: () => this._indicator?.arrangeSummary?.(),
+        });
+        this._island = island;
+        let real = [];
+        let simulated = [];
+        const show = () => island.setDownloads([...real, ...simulated]);
+        this._transfers = new TransfersProvider({
+            automatic: this._settings.get_boolean('island-automatic'),
+            onChange: downloads => {
+                real = downloads;
+                show();
+            },
+        });
+        if (this._isDevel) {
+            this._demo = new DownloadDemo(downloads => {
+                simulated = downloads;
+                show();
+            });
+        }
+    }
+
+    _removeIsland() {
+        this._transfers?.dispose();
+        this._transfers = null;
+        this._demo?.dispose();
+        this._demo = null;
+        this._island?.destroy();
+        this._island = null;
+    }
+
+    _addDemoActions(menu) {
+        menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem(_('Simulate Downloads')));
+        for (const [scenario, label] of [
+            ['single', _('One File')],
+            ['several', _('Several Files')],
+            ['failure', _('Failure')],
+        ]) {
+            menu.addAction(label, () => {
+                Main.panel.closeQuickSettings();
+                this._demo?.start(scenario);
+            });
+        }
     }
 
     _placeIcon() {
@@ -383,14 +464,18 @@ export default class DriveSyncExtension extends Extension {
         } else {
             const {quickSettings} = Main.panel.statusArea;
             this._indicator = new DriveSyncIndicator(this._provider, this.dir,
-                this._settings, quickSettings.menu);
+                this._settings, quickSettings.menu,
+                () => this._island?.heightBelowIcon ?? 0);
             quickSettings.addExternalIndicator(this._indicator);
         }
+        if (this._isDevel)
+            this._addDemoActions(this._indicator.menu ?? this._indicator.quickSettingsItems[0].menu);
     }
 
     disable() {
         this._settings?.disconnectObject(this);
         this._settings = null;
+        this._removeIsland();
         this._indicator?.destroy();
         this._indicator = null;
         this._provider?.dispose();

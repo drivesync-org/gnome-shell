@@ -8,7 +8,7 @@ destination="$extensions/$uuid"
 mkdir -p "$extensions"
 staging=$(mktemp -d "$extensions/.drivesync-devel.XXXXXX")
 trap 'rm -rf "$staging"' EXIT HUP INT TERM
-cp -r "$root/extension.js" "$root/prefs.js" "$root/metadata.json" "$root/stylesheet.css" "$root/provider" "$root/locale" "$root/icons" "$root/schemas" "$staging/"
+cp -r "$root/extension.js" "$root/prefs.js" "$root/metadata.json" "$root/stylesheet.css" "$root/provider" "$root/downloads" "$root/locale" "$root/icons" "$root/schemas" "$staging/"
 python3 - "$staging/metadata.json" "$uuid" <<'PY'
 import json
 import sys

@@ -1,0 +1,98 @@
+import assert from 'node:assert/strict';
+import {DownloadBatch, STATE, SHOW_AFTER, DONE_FOR, fraction} from '../downloads/batch.js';
+import {TransferList} from '../downloads/transferList.js';
+
+const file = (id, state = STATE.RUNNING, received = 0, total = 100) =>
+    ({id, name: `${id}.bin`, state, received, total});
+const ids = ({rows}) => rows.map(({id}) => id);
+
+// A short download never shows up.
+let batch = new DownloadBatch();
+batch.update([file('a')], 0);
+assert.deepEqual(batch.view(0), {rows: [], next: SHOW_AFTER});
+batch.update([file('a', STATE.DONE, 100)], 500);
+assert.deepEqual(batch.view(500), {rows: [], next: null});
+
+// A longer one does, stays for a moment when it ends and leaves by itself,
+// even when the source forgets it at once.
+batch = new DownloadBatch();
+batch.update([file('a')], 0);
+assert.deepEqual(ids(batch.view(SHOW_AFTER)), ['a']);
+batch.update([file('a', STATE.DONE, 100)], 5000);
+batch.update([], 5100);
+assert.deepEqual(ids(batch.view(5100)), ['a']);
+assert.equal(batch.view(5100).next, 5000 + DONE_FOR);
+assert.deepEqual(batch.view(5000 + DONE_FOR), {rows: [], next: null});
+
+// A cancelled download disappears immediately.
+batch = new DownloadBatch();
+batch.update([file('a')], 0);
+batch.view(SHOW_AFTER);
+batch.update([], 2000);
+assert.deepEqual(ids(batch.view(2000)), []);
+
+// A finished file keeps counting until the whole batch ends.
+batch = new DownloadBatch();
+batch.update([file('a'), file('b')], 0);
+batch.view(SHOW_AFTER);
+batch.update([file('a', STATE.DONE, 100), file('b', STATE.RUNNING, 50)], 2000);
+batch.update([file('b', STATE.RUNNING, 50)], 9000);
+assert.deepEqual(ids(batch.view(9000)), ['a', 'b']);
+assert.equal(fraction(batch.view(9000).rows), 0.75);
+
+// A failure is shown at once and only leaves when dismissed.
+batch = new DownloadBatch();
+batch.update([file('a')], 0);
+batch.update([file('a', STATE.FAILED, 60)], 100);
+batch.update([], 200);
+assert.deepEqual(ids(batch.view(1e6)), ['a']);
+batch.dismissFailures();
+batch.update([file('a', STATE.FAILED, 60)], 1e6);
+assert.deepEqual(ids(batch.view(1e6)), []);
+
+// Unknown sizes have no percentage.
+assert.equal(fraction([file('a', STATE.RUNNING, 10, null)]), null);
+assert.equal(fraction([file('a', STATE.FAILED)]), null);
+
+// Another attempt replaces a dismissed failure, and a result keeps the known size.
+batch = new DownloadBatch();
+batch.update([file('a')], 0);
+batch.update([file('a', STATE.FAILED)], 100);
+batch.view(100);
+batch.dismissFailures();
+batch.update([file('a')], 200);
+assert.deepEqual(ids(batch.view(200 + SHOW_AFTER)), ['a']);
+batch.update([file('a', STATE.DONE, 0, null)], 5000);
+assert.equal(fraction(batch.view(5000).rows), 1);
+
+const transfer = (id, state, extra = {}) =>
+    ({id, state, direction: 'download', requested: true, cancellable: true, ...extra});
+const listed = (list, ...transfers) => list.update(transfers).map(({id, state}) => [id, state]);
+
+// Only files the user opened, unless automatic synchronization is included too.
+const automatic = {requested: false, cancellable: false};
+assert.deepEqual(listed(new TransferList(false),
+    transfer('1', 'waiting'), transfer('2', 'running', automatic), transfer('3', 'new')),
+[['1', STATE.RUNNING]]);
+assert.deepEqual(listed(new TransferList(true),
+    transfer('1', 'running'), transfer('2', 'running', automatic)),
+[['1', STATE.RUNNING], ['2', STATE.RUNNING]]);
+
+// Earlier results are no news, and automatic failures belong to the status.
+let list = new TransferList(true);
+assert.deepEqual(listed(list, transfer('1', 'failed')), []);
+assert.deepEqual(listed(list, transfer('1', 'failed'), transfer('2', 'failed'),
+    transfer('3', 'failed', automatic)), [['2', STATE.FAILED]]);
+
+// A new attempt takes the place of the previous result of the same item.
+list = new TransferList(false);
+list.update([]);
+assert.deepEqual(listed(list, transfer('2', 'running', {item: 'x'}),
+    transfer('1', 'failed', {item: 'x'})), [['x', STATE.RUNNING]]);
+assert.deepEqual(list.update([transfer('4', 'running', {
+    item: 'y', file_name: 'y.pdf', direction: 'upload', completed: 3, total: 9,
+})]), [{
+    id: 'y', transfer: '4', name: 'y.pdf', upload: true, cancellable: true,
+    state: STATE.RUNNING, received: 3, total: 9,
+}]);
+console.log('Download batch tests passed');

@@ -4,11 +4,31 @@
     <value nick="system-indicators" value="0"/>
     <value nick="panel-button" value="1"/>
   </enum>
+  <enum id="org.gnome.shell.extensions.drivesync.IslandStyle">
+    <value nick="minimal" value="0"/>
+    <value nick="compact" value="1"/>
+    <value nick="icon" value="2"/>
+  </enum>
   <schema id="org.gnome.shell.extensions.drivesync" path="/org/gnome/shell/extensions/drivesync/">
     <key name="icon-position" enum="org.gnome.shell.extensions.drivesync.IconPosition">
       <default>'system-indicators'</default>
       <summary>Icon position</summary>
       <description>Whether the icon sits among GNOME's system indicators or is a separate top bar button with its own menu.</description>
+    </key>
+    <key name="download-island" type="b">
+      <default>true</default>
+      <summary>Show download progress</summary>
+      <description>Whether a panel below the top bar shows the progress of downloads that take longer than a moment.</description>
+    </key>
+    <key name="island-style" enum="org.gnome.shell.extensions.drivesync.IslandStyle">
+      <default>'minimal'</default>
+      <summary>Download progress style</summary>
+      <description>Whether the panel shows only the percentage until the pointer is over it, always shows the details, or shows them below the DriveSync icon.</description>
+    </key>
+    <key name="island-automatic" type="b">
+      <default>false</default>
+      <summary>Include automatic synchronization</summary>
+      <description>Whether the panel also shows files that DriveSync sends and receives by itself, besides the ones the user opens.</description>
     </key>
     <key name="hover-summary" type="b">
       <default>true</default>

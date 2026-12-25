@@ -11,6 +11,7 @@ schemas:
 test: translations schemas
 	msgcmp po/pt_BR.po po/drivesync-gnome-shell.pot
 	node --experimental-default-type=module tests/snapshot.mjs
+	node --experimental-default-type=module tests/batch.mjs
 	GIO_USE_VFS=local dbus-run-session -- gjs -m tests/dbus.js
 	LANGUAGE=pt_BR LC_ALL=en_US.UTF-8 gjs -m tests/translations.js
 	LANGUAGE=en_US LC_ALL=en_US.UTF-8 gjs -m tests/translations.js

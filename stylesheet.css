@@ -12,6 +12,37 @@
 .drivesync-card-title { font-size: 0.9em; font-weight: bold; }
 .drivesync-card .drivesync-status-row { spacing: 0.4em; font-size: 0.85em; }
 
+/* Download island: continues the top bar, whose colors are applied at run time. */
+.drivesync-island {
+    padding: 0.5em 0.9em 0.8em;
+    border-radius: 0 0 1.4em 1.4em;
+}
+.drivesync-island-details { width: 24em; }
+.drivesync-island-pill { spacing: 0.5em; padding: 0 0.3em; }
+.drivesync-island-header { border-radius: 0.8em; }
+.drivesync-island-row { spacing: 0.35em; padding: 0.15em 0.3em; }
+.drivesync-island-line { spacing: 0.6em; min-height: 1.9em; }
+.drivesync-island-icon { icon-size: 1.09em; }
+.drivesync-island-title { font-weight: bold; }
+.drivesync-island-subtitle { font-size: 0.85em; }
+.drivesync-island-status { font-feature-settings: "tnum"; }
+.drivesync-island-button { padding: 0.3em; color: inherit; }
+.drivesync-island-button StIcon { icon-size: 1em; }
+.drivesync-island-list { spacing: 0.35em; padding-top: 0.35em; }
+.drivesync-island-list .drivesync-island-title { font-weight: normal; }
+.drivesync-island-more { font-size: 0.85em; padding: 0.2em 0.3em 0; }
+.drivesync-island-row:done .drivesync-island-icon,
+.drivesync-island-pill:done .drivesync-island-icon { color: #33d17a; }
+.drivesync-island-row:failed .drivesync-island-icon { color: #f6d32d; }
+.drivesync-island-bar {
+    height: 0.36em;
+    -barlevel-height: 0.36em;
+    -barlevel-background-color: rgba(128, 128, 128, 0.35);
+    -barlevel-active-background-color: -st-accent-color;
+    -barlevel-overdrive-color: -st-accent-color;
+    -barlevel-overdrive-separator-width: 0;
+}
+
 /* Summary shown while the pointer rests on the icon. */
 .drivesync-hover { spacing: 0.4em; padding: 0.9em 1.1em; border-radius: 1.2em; max-width: 26em; text-align: left; }
 .drivesync-hover-title { font-weight: bold; }

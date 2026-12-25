@@ -40,7 +40,7 @@ manually on any of them with GNOME 50 or 51. Install `git` and `gettext` first, 
 ```sh
 git clone https://github.com/drivesync-org/gnome-shell.git
 cd gnome-shell
-gnome-extensions pack --force --podir=po --extra-source=provider --extra-source=icons
+gnome-extensions pack --force --podir=po --extra-source=provider --extra-source=downloads --extra-source=icons
 gnome-extensions install --force drivesync@drivesync-org.github.io.shell-extension.zip
 ```
 
@@ -73,6 +73,35 @@ Open the extension's settings in the **Extensions** app and pick an **Icon Posit
 <img src="docs/icon-separate.png" alt="DriveSync as a separate top bar button, with its menu showing two synchronized accounts" width="400">
 
 This option is not available in version 0.1.1 or earlier.
+
+## Download progress
+
+> [!NOTE]
+> Not in any release yet. It needs a version of DriveSync that sends its downloads to the
+> extension, which is also not released.
+
+When a file you open takes more than a moment to download, a small panel slides out of the top bar
+and leaves by itself when it finishes. It gives way to notifications, the calendar and
+full-screen windows. In the extension's settings you can turn it off or pick a style:
+
+- **Minimal** (default): only the percentage. Point at it to see the file and cancel.
+
+  <img src="docs/downloads-minimal.gif" alt="A small tab below the clock showing the download percentage, which grows to show the file name when the pointer is over it" width="600">
+
+- **Compact:** always shows the file, its progress and a button to cancel. With several
+  downloads, click to see the list.
+
+  <img src="docs/downloads-compact.gif" alt="A panel below the clock with the overall progress of three downloads, opened into a list where one of them is cancelled" width="600">
+
+- **Next to the Icon:** the same as Compact, below the DriveSync icon. In any style, a
+  failed download stays until you close it, as shown here.
+
+  <img src="docs/downloads-icon.gif" alt="A panel below the DriveSync icon showing a download that fails and is then closed" width="600">
+
+You can also turn on **Include Automatic Synchronization** to see the files that DriveSync
+sends and receives by itself. These cannot be cancelled there.
+
+File names only appear while **Share Synchronization Details** is on in DriveSync's settings.
 
 ## Update
 
