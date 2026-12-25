@@ -1,0 +1,90 @@
+// Decides which downloads deserve attention and for how long. It has no Shell
+// dependencies, so its timing can be tested without a session.
+export const STATE = Object.freeze({RUNNING: 'running', DONE: 'done', FAILED: 'failed'});
+
+// Short downloads never show up: a panel that flashes tells the user nothing.
+export const SHOW_AFTER = 1500;
+export const DONE_FOR = 1800;
+
+// Downloads are {id, name, state, received, total}; total is null when unknown.
+// Files that finish stay in the batch until all of them do, so that the overall
+// progress never goes back because one of them ended.
+export class DownloadBatch {
+    constructor() {
+        this._entries = new Map();
+        this._dismissed = new Set();
+    }
+
+    // Takes everything the source currently knows. A running download that is no
+    // longer listed was cancelled; one that ended is kept until it was displayed.
+    update(downloads, now) {
+        const listed = new Set(downloads.map(({id}) => id));
+        for (const [id, entry] of this._entries) {
+            if (!listed.has(id) && entry.state === STATE.RUNNING)
+                this._entries.delete(id);
+        }
+        for (const id of this._dismissed) {
+            if (!listed.has(id))
+                this._dismissed.delete(id);
+        }
+        for (const download of downloads) {
+            const old = this._entries.get(download.id);
+            if (this._dismissed.has(download.id))
+                continue;
+            if (download.state === STATE.DONE && !old?.shown) {
+                this._entries.delete(download.id);
+                continue;
+            }
+            this._entries.set(download.id, {
+                ...download,
+                since: old?.since ?? now,
+                shown: old?.shown ?? false,
+                endedAt: download.state === STATE.RUNNING ? null : old?.endedAt ?? now,
+            });
+        }
+    }
+
+    dismissFailures() {
+        for (const [id, entry] of this._entries) {
+            if (entry.state === STATE.FAILED) {
+                this._entries.delete(id);
+                this._dismissed.add(id);
+            }
+        }
+    }
+
+    // Returns the downloads to display and when to ask again, or null when only a
+    // new update can change the answer.
+    view(now) {
+        let next = null;
+        const later = time => {
+            next = Math.min(next ?? time, time);
+        };
+        const entries = [...this._entries.values()];
+        for (const entry of entries) {
+            if (entry.state === STATE.FAILED || now - entry.since >= SHOW_AFTER)
+                entry.shown = true;
+            else if (!entry.shown)
+                later(entry.since + SHOW_AFTER);
+        }
+        const running = entries.filter(({state}) => state === STATE.RUNNING);
+        const done = entries.filter(({state}) => state === STATE.DONE);
+        if (running.length === 0 && done.length > 0) {
+            const end = Math.max(...entries.map(({endedAt}) => endedAt)) + DONE_FOR;
+            if (now >= end)
+                done.forEach(({id}) => this._entries.delete(id));
+            else
+                later(end);
+        }
+        return {rows: [...this._entries.values()].filter(({shown}) => shown), next};
+    }
+}
+
+// Overall fraction, or null when any size is unknown.
+export function fraction(rows) {
+    const measured = rows.filter(({state}) => state !== STATE.FAILED);
+    if (measured.length === 0 || measured.some(({total}) => !total))
+        return null;
+    const sum = key => measured.reduce((value, row) => value + row[key], 0);
+    return Math.min(sum('received') / sum('total'), 1);
+}

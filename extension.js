@@ -10,6 +10,8 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {Extension, gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 import {DbusProvider} from './provider/dbusProvider.js';
 import {AVAILABILITY} from './provider/snapshot.js';
+import {DownloadIsland} from './downloads/island.js';
+import {DownloadDemo} from './downloads/demo.js';
 
 const APP_ID = 'com.rtosta.DriveSync.desktop';
 
@@ -224,8 +226,51 @@ export default class DriveSyncExtension extends Extension {
     enable() {
         this._provider = new DbusProvider(_);
         this._settings = this.getSettings();
-        this._settings.connectObject('changed::icon-position', () => this._placeIcon(), this);
+        this._settings.connectObject(
+            'changed::icon-position', () => this._placeIcon(),
+            'changed::download-island', () => this._syncIsland(),
+            'changed::island-style', () => this._syncIsland(), this);
         this._placeIcon();
+        this._syncIsland();
+    }
+
+    // Prototype: DriveSync does not send downloads to the island yet, so only the
+    // Devel extension creates it, with simulated ones.
+    get _simulated() {
+        return this.uuid.startsWith('drivesync-devel@');
+    }
+
+    _syncIsland() {
+        this._removeIsland();
+        if (!this._simulated || !this._settings.get_boolean('download-island'))
+            return;
+        this._island = new DownloadIsland({
+            style: this._settings.get_string('island-style'),
+            getIcon: () => this._indicator,
+            onCancel: id => this._demo.cancel(id),
+        });
+        this._demo = new DownloadDemo(downloads => this._island.setDownloads(downloads));
+    }
+
+    _removeIsland() {
+        this._demo?.dispose();
+        this._demo = null;
+        this._island?.destroy();
+        this._island = null;
+    }
+
+    _addDemoActions(menu) {
+        menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem(_('Simulate Downloads')));
+        for (const [scenario, label] of [
+            ['single', _('One File')],
+            ['several', _('Several Files')],
+            ['failure', _('Failure')],
+        ]) {
+            menu.addAction(label, () => {
+                Main.panel.closeQuickSettings();
+                this._demo?.start(scenario);
+            });
+        }
     }
 
     _placeIcon() {
@@ -237,11 +282,14 @@ export default class DriveSyncExtension extends Extension {
             this._indicator = new DriveSyncIndicator(this._provider, this.dir);
             Main.panel.statusArea.quickSettings.addExternalIndicator(this._indicator);
         }
+        if (this._simulated)
+            this._addDemoActions(this._indicator.menu ?? this._indicator.quickSettingsItems[0].menu);
     }
 
     disable() {
         this._settings?.disconnectObject(this);
         this._settings = null;
+        this._removeIsland();
         this._indicator?.destroy();
         this._indicator = null;
         this._provider?.dispose();
