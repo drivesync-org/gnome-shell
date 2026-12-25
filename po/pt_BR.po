@@ -104,6 +104,18 @@ msgid "Cancel download of %s"
 msgstr "Cancelar o download de %s"
 
 #: downloads/island.js
+msgid "Hide"
+msgstr "Ocultar"
+
+#: downloads/island.js
+msgid "Cancel"
+msgstr "Cancelar"
+
+#: downloads/island.js
+msgid "Cancel Download"
+msgstr "Cancelar download"
+
+#: downloads/island.js
 msgid "Close"
 msgstr "Fechar"
 
@@ -148,8 +160,8 @@ msgid "Compact"
 msgstr "Compacta"
 
 #: prefs.js
-msgid "Always shows the file, its progress and a button to cancel"
-msgstr "Mostra sempre o arquivo, o progresso e um botão de cancelar"
+msgid "Always shows the file and its progress; point at it to cancel"
+msgstr "Mostra sempre o arquivo e o progresso; passe o mouse para cancelar"
 
 #: prefs.js
 msgid "Next to the Icon"

@@ -85,10 +85,11 @@ class DriveSyncIslandEar extends St.DrawingArea {
     }
 });
 
-// One line of the island: icon, name, percentage, an optional button and a bar.
+// One line of the island: icon, name, percentage, an optional button and a bar. What
+// stops a download is always written: next to the name in a list, below the bar otherwise.
 const Row = GObject.registerClass(
 class DriveSyncIslandRow extends St.BoxLayout {
-    _init() {
+    _init({listed = false} = {}) {
         super._init({
             style_class: 'drivesync-island-row',
             orientation: Clutter.Orientation.VERTICAL,
@@ -122,6 +123,15 @@ class DriveSyncIslandRow extends St.BoxLayout {
             y_align: Clutter.ActorAlign.CENTER,
         });
         this._button.connect('clicked', () => this._action?.());
+        this._cancel = new St.Button({
+            style_class: 'button drivesync-island-cancel',
+            label: listed ? _('Cancel') : _('Cancel Download'),
+            can_focus: true,
+            visible: false,
+            x_expand: !listed,
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        this._cancel.connect('clicked', () => this._onCancel?.());
         this._arrow = new St.Icon({
             style_class: 'drivesync-island-icon',
             icon_name: 'pan-down-symbolic',
@@ -129,10 +139,19 @@ class DriveSyncIslandRow extends St.BoxLayout {
         });
         this._arrow.set_pivot_point(0.5, 0.5);
         this._bar = new BarLevel({style_class: 'drivesync-island-bar', x_expand: true});
-        [this._icon, labels, this._status, this._button, this._arrow]
+        [this._icon, labels, this._status, this._arrow, this._button]
             .forEach(child => line.add_child(child));
         this.add_child(line);
         this.add_child(this._bar);
+        (listed ? line : this).add_child(this._cancel);
+    }
+
+    get cancelVisible() {
+        return this._cancel.visible;
+    }
+
+    set cancelVisible(visible) {
+        this._cancel.visible = visible;
     }
 
     // For a title that is a sentence instead of the name of a file.
@@ -141,8 +160,12 @@ class DriveSyncIslandRow extends St.BoxLayout {
         this._title.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
     }
 
-    // button: {icon, label, action} or null. expanded: null when there is no list.
-    render({icon, state, title, subtitle = '', status = '', value = null, button = null, expanded = null}) {
+    // button: {icon, label, action} or null. cancel: {label, action} or null.
+    // expanded: null when there is no list.
+    render({
+        icon, state, title, subtitle = '', status = '', value = null, button = null,
+        cancel = null, expanded = null,
+    }) {
         this._icon.icon_name = icon;
         setState(this, state);
         this._title.text = title;
@@ -157,6 +180,8 @@ class DriveSyncIslandRow extends St.BoxLayout {
             this._button.icon_name = button.icon;
             this._button.accessible_name = button.label;
         }
+        this._onCancel = cancel?.action ?? null;
+        this._cancel.accessible_name = cancel?.label ?? '';
 
         this._arrow.visible = expanded !== null;
         this._arrow.ease({
@@ -501,13 +526,18 @@ export class DownloadIsland {
         const small = this._style === STYLE.MINIMAL && !this._body.hover &&
             review === null && header.state !== STATE.FAILED;
         const details = header !== null && !small;
+        // Shown on demand, so that a click meant for hiding the island cannot reach it.
+        const cancel = details && (header.cancel ?? null) !== null &&
+            (this._body.hover || this._expanded);
         const asked = review === null || this._card.asks(review);
         if (this._pill.visible === small && this._details.visible === details &&
+            this._header.cancelVisible === cancel &&
             this._card.visible === (review !== null) && asked)
             return;
         this._resize(() => {
             this._pill.visible = small;
             this._details.visible = details;
+            this._header.cancelVisible = cancel;
             this._card.visible = review !== null;
             if (!asked)
                 this._card.render(review);
@@ -519,10 +549,13 @@ export class DownloadIsland {
     // Returns what the first line shows.
     _renderDownloads(rows) {
         const several = rows.length > 1;
-        if (!several)
+        if (this._several !== several) {
+            this._several = several;
             this._setExpanded(false);
-        this._headerButton.reactive = several;
+        }
         const header = several ? this._summary(rows) : this._describe(rows[0]);
+        header.button ??= header.state === STATE.RUNNING ? this._hideButton(_('Hide')) : null;
+        this._headerButton.reactive = several || (header.cancel ?? null) !== null;
         this._header.render(header);
         this._pillIcon.icon_name = header.icon;
         this._pillStatus.text = header.status ?? '';
@@ -539,11 +572,13 @@ export class DownloadIsland {
         for (const entry of listed) {
             let row = this._rows.get(entry.id);
             if (!row) {
-                row = new Row();
+                row = new Row({listed: true});
                 this._rows.set(entry.id, row);
                 this._list.insert_child_below(row, this._more);
             }
-            row.render(this._describe(entry, true));
+            const described = this._describe(entry);
+            row.render({...described, button: null});
+            row.cancelVisible = (described.cancel ?? null) !== null;
         }
         const hidden = several ? rows.length - listed.length : 0;
         this._more.visible = hidden > 0;
@@ -551,8 +586,7 @@ export class DownloadIsland {
         return header;
     }
 
-    // Failures in the list are dismissed together, through the header.
-    _describe(entry, listed = false) {
+    _describe(entry) {
         const {transfer, name, message, upload, cancellable, state, retrying, received, total} = entry;
         const icon = retrying ? 'view-refresh-symbolic'
             : upload && state === STATE.RUNNING ? UPLOAD_ICON : ICONS[state];
@@ -560,7 +594,7 @@ export class DownloadIsland {
         if (state === STATE.FAILED) {
             return {
                 icon, state, title, subtitle: message ?? _('Could not download'),
-                button: listed ? null : this._closeButton(),
+                button: this._hideButton(_('Close')),
             };
         }
         if (state === STATE.DONE)
@@ -573,8 +607,7 @@ export class DownloadIsland {
                 ? upload ? _('Uploading…') : _('Downloading…')
                 : '',
             status: percent(value),
-            button: cancellable ? {
-                icon: 'window-close-symbolic',
+            cancel: cancellable ? {
                 label: _('Cancel download of %s').format(title),
                 action: () => this._onCancel(transfer),
             } : null,
@@ -600,7 +633,8 @@ export class DownloadIsland {
         const failed = count(STATE.FAILED);
         if (failed > 0) {
             return {
-                icon: ICONS[STATE.FAILED], state: STATE.FAILED, expanded, button: this._closeButton(),
+                icon: ICONS[STATE.FAILED], state: STATE.FAILED, expanded,
+                button: this._hideButton(_('Close')),
                 title: ngettext('Could not download %d file',
                     'Could not download %d files', failed).format(failed),
             };
@@ -615,12 +649,12 @@ export class DownloadIsland {
         };
     }
 
-    _closeButton() {
+    _hideButton(label) {
         return {
             icon: 'window-close-symbolic',
-            label: _('Close'),
+            label,
             action: () => {
-                this._batch.dismissFailures();
+                this._batch.hide();
                 this._refresh();
             },
         };
@@ -631,7 +665,7 @@ export class DownloadIsland {
             return;
         this._expanded = expanded;
         this._resize(() => {
-            this._list.visible = expanded;
+            this._list.visible = expanded && this._several;
         });
         this._refresh();
     }
