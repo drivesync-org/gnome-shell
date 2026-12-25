@@ -44,6 +44,23 @@ export default class DriveSyncPreferences extends ExtensionPreferences {
                 _('Clicking opens a menu with your accounts')],
         ]);
 
+        const summaryGroup = new Adw.PreferencesGroup({title: _('Top Bar')});
+        const summary = new Adw.SwitchRow({
+            title: _('Show Summary on Hover'),
+            subtitle: _('Rest the pointer on the icon to see the status of your accounts. Available when the icon is with the system icons'),
+        });
+        settings.bind('hover-summary', summary, 'active', Gio.SettingsBindFlags.DEFAULT);
+        summaryGroup.add(summary);
+        const syncSummary = () => {
+            summary.sensitive = settings.get_string('icon-position') === 'system-indicators';
+        };
+        syncSummary();
+        const changed = settings.connect('changed::icon-position', syncSummary);
+        window.connect('close-request', () => {
+            settings.disconnect(changed);
+            return false;
+        });
+
         const downloads = new Adw.PreferencesGroup({title: _('Downloads')});
         const island = new Adw.SwitchRow({
             title: _('Show Progress Below the Top Bar'),
@@ -64,6 +81,7 @@ export default class DriveSyncPreferences extends ExtensionPreferences {
 
         const page = new Adw.PreferencesPage();
         page.add(position);
+        page.add(summaryGroup);
         page.add(downloads);
         window.add(page);
     }

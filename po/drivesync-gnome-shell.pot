@@ -166,3 +166,22 @@ msgstr ""
 #: prefs.js
 msgid "The same as Compact, below the DriveSync icon"
 msgstr ""
+
+#: extension.js
+#, javascript-format
+msgid "%d more account"
+msgid_plural "%d more accounts"
+msgstr[0] ""
+msgstr[1] ""
+
+#: prefs.js
+msgid "Top Bar"
+msgstr ""
+
+#: prefs.js
+msgid "Show Summary on Hover"
+msgstr ""
+
+#: prefs.js
+msgid "Rest the pointer on the icon to see the status of your accounts. Available when the icon is with the system icons"
+msgstr ""

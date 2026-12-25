@@ -25,5 +25,10 @@
       <summary>Download progress style</summary>
       <description>Whether the panel shows only the percentage until the pointer is over it, always shows the details, or shows them below the DriveSync icon.</description>
     </key>
+    <key name="hover-summary" type="b">
+      <default>true</default>
+      <summary>Show a summary on hover</summary>
+      <description>Whether resting the pointer on the icon shows the status of the accounts. Applies while the icon sits among GNOME's system indicators.</description>
+    </key>
   </schema>
 </schemalist>
