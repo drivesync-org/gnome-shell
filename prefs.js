@@ -1,4 +1,5 @@
 import Adw from 'gi://Adw';
+import Gio from 'gi://Gio';
 import Gtk from 'gi://Gtk';
 import {ExtensionPreferences, gettext as _} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
@@ -26,8 +27,19 @@ export default class DriveSyncPreferences extends ExtensionPreferences {
             group.add(row);
             checks.set(value, check);
         }
+
+        const summaryGroup = new Adw.PreferencesGroup({title: _('Top Bar')});
+        const summary = new Adw.SwitchRow({
+            title: _('Show Summary on Hover'),
+            subtitle: _('Rest the pointer on the icon to see the status of your accounts. Available when the icon is with the system icons'),
+        });
+        settings.bind('hover-summary', summary, 'active', Gio.SettingsBindFlags.DEFAULT);
+        summaryGroup.add(summary);
+
         const sync = () => {
-            checks.get(settings.get_string('icon-position')).active = true;
+            const position = settings.get_string('icon-position');
+            checks.get(position).active = true;
+            summary.sensitive = position === 'system-indicators';
         };
         sync();
         const changed = settings.connect('changed::icon-position', sync);
@@ -38,6 +50,7 @@ export default class DriveSyncPreferences extends ExtensionPreferences {
 
         const page = new Adw.PreferencesPage();
         page.add(group);
+        page.add(summaryGroup);
         window.add(page);
     }
 }

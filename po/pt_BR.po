@@ -57,3 +57,22 @@ msgstr "Separado na barra superior"
 #: prefs.js
 msgid "Clicking opens a menu with your accounts"
 msgstr "O clique abre um menu com suas contas"
+
+#: extension.js
+#, javascript-format
+msgid "%d more account"
+msgid_plural "%d more accounts"
+msgstr[0] "mais %d conta"
+msgstr[1] "mais %d contas"
+
+#: prefs.js
+msgid "Top Bar"
+msgstr "Barra superior"
+
+#: prefs.js
+msgid "Show Summary on Hover"
+msgstr "Mostrar resumo ao passar o mouse"
+
+#: prefs.js
+msgid "Rest the pointer on the icon to see the status of your accounts. Available when the icon is with the system icons"
+msgstr "Deixe o ponteiro sobre o ícone para ver a situação das suas contas. Disponível com o ícone junto aos do sistema"

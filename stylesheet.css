@@ -11,3 +11,10 @@
 .drivesync-card-labels { spacing: 0.15em; }
 .drivesync-card-title { font-size: 0.9em; font-weight: bold; }
 .drivesync-card .drivesync-status-row { spacing: 0.4em; font-size: 0.85em; }
+
+/* Summary shown while the pointer rests on the icon. */
+.drivesync-hover { spacing: 0.4em; padding: 0.9em 1.1em; border-radius: 1.2em; max-width: 26em; text-align: left; }
+.drivesync-hover-title { font-weight: bold; }
+.drivesync-hover-description { font-size: 0.9em; }
+.drivesync-hover-accounts { spacing: 0.4em; padding: 0.3em 0; }
+.drivesync-hover-status { font-size: 0.9em; padding-left: 1.5em; }
