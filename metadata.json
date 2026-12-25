@@ -1,14 +1,14 @@
 {
   "uuid": "drivesync@drivesync-org.github.io",
   "name": "DriveSync GNOME Shell",
-  "description": "Read-only GNOME Quick Settings integration for DriveSync",
+  "description": "DriveSync status, downloads and pending deletions in the GNOME top bar and Quick Settings",
   "shell-version": [
     "50",
     "51"
   ],
-  "version": 9,
+  "version": 10,
   "url": "https://github.com/drivesync-org/gnome-shell",
-  "version-name": "0.1.2",
+  "version-name": "0.1.3",
   "gettext-domain": "drivesync-gnome-shell",
   "settings-schema": "org.gnome.shell.extensions.drivesync"
 }

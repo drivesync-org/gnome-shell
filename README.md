@@ -71,13 +71,9 @@ Open the extension's settings in the **Extensions** app and pick an **Icon Posit
 
 <img src="docs/icon-separate.png" alt="DriveSync as a separate top bar button, with its menu showing two synchronized accounts" width="400">
 
-This option is not available in version 0.1.1 or earlier.
-
 ## Download progress
 
-> [!NOTE]
-> Not in any release yet. It needs a version of DriveSync that sends its downloads to the
-> extension, which is also not released.
+Needs DriveSync 0.1.4 or later.
 
 When a file you open takes more than a moment to download, a small panel slides out of the top bar
 and leaves by itself when it finishes. It gives way to notifications, the calendar and
@@ -113,8 +109,7 @@ File names only appear while **Share Synchronization Details** is on in DriveSyn
 
 ## Deletions
 
-> [!NOTE]
-> Not in any release yet, like the download progress.
+Needs DriveSync 0.1.4 or later.
 
 When DriveSync needs your confirmation before moving files to the trash, the question appears
 in the same panel, below the top bar:

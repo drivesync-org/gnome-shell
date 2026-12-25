@@ -1,7 +1,7 @@
 %global uuid drivesync@drivesync-org.github.io
 Name: gnome-shell-extension-drivesync
 Epoch: 1
-Version: 0.1.2
+Version: 0.1.3
 Release: 1%{?dist}
 Summary: DriveSync synchronization status in GNOME Quick Settings
 License: GPL-3.0-or-later
@@ -21,7 +21,8 @@ Requires: gnome-shell >= 50
 Requires: gnome-shell < 52
 
 %description
-Optional read-only status indicator for the production DriveSync Flatpak.
+Optional synchronization status, download progress and deletion questions for
+the production DriveSync Flatpak.
 DriveSync is not required to install or load the extension.
 
 %prep
