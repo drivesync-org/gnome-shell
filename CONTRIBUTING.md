@@ -29,7 +29,10 @@ journalctl --user -b | grep -iE 'gnome-shell|drivesync'
 - `prefs.js` and `schemas/`: extension preferences. Run `make schemas` after changing the schema.
 - `provider/dbusProvider.js`: read-only session bus subscription.
 - `provider/snapshot.js`: snapshot validation and local unavailable/incompatible fallbacks.
-- `stylesheet.css`: menu styling.
+- `downloads/batch.js`: which downloads are displayed and for how long, without Shell dependencies.
+- `downloads/island.js`: download progress panel below the top bar.
+- `downloads/demo.js`: simulated downloads, offered only by the Devel extension.
+- `stylesheet.css`: menu and download panel styling.
 
 DriveSync publishes the Home cards (texts, translations, icons and tone). Render them
 unchanged; never classify synchronization states, map states to icons or compose

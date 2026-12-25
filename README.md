@@ -40,7 +40,7 @@ manually on any of them with GNOME 50 or 51. Install `git` and `gettext` first, 
 ```sh
 git clone https://github.com/drivesync-org/gnome-shell.git
 cd gnome-shell
-gnome-extensions pack --force --podir=po --extra-source=provider --extra-source=icons
+gnome-extensions pack --force --podir=po --extra-source=provider --extra-source=downloads --extra-source=icons
 gnome-extensions install --force drivesync@drivesync-org.github.io.shell-extension.zip
 ```
 

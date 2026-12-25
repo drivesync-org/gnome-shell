@@ -57,3 +57,108 @@ msgstr "Separado na barra superior"
 #: prefs.js
 msgid "Clicking opens a menu with your accounts"
 msgstr "O clique abre um menu com suas contas"
+
+#: extension.js
+msgid "Simulate Downloads"
+msgstr "Simular downloads"
+
+#: extension.js
+msgid "One File"
+msgstr "Um arquivo"
+
+#: extension.js
+msgid "Several Files"
+msgstr "Vários arquivos"
+
+#: extension.js
+msgid "Failure"
+msgstr "Falha"
+
+#: prefs.js
+msgid "Downloads"
+msgstr "Downloads"
+
+#: prefs.js
+msgid "Show Progress Below the Top Bar"
+msgstr "Mostrar o progresso abaixo da barra superior"
+
+#: prefs.js
+msgid "A small panel appears while a file is being downloaded"
+msgstr "Um pequeno painel aparece enquanto um arquivo está sendo baixado"
+
+#: downloads/island.js
+msgid "DriveSync downloads"
+msgstr "Downloads do DriveSync"
+
+#: downloads/island.js
+msgid "Could not download"
+msgstr "Não foi possível baixar"
+
+#: downloads/island.js
+msgid "Done"
+msgstr "Pronto"
+
+#: downloads/island.js
+msgid "Downloading…"
+msgstr "Baixando…"
+
+#: downloads/island.js
+#, javascript-format
+msgid "Cancel download of %s"
+msgstr "Cancelar o download de %s"
+
+#: downloads/island.js
+msgid "Close"
+msgstr "Fechar"
+
+#: downloads/island.js
+#, javascript-format
+msgid "%d more file"
+msgid_plural "%d more files"
+msgstr[0] "Mais %d arquivo"
+msgstr[1] "Mais %d arquivos"
+
+#: downloads/island.js
+#, javascript-format
+msgid "Downloading %d file"
+msgid_plural "Downloading %d files"
+msgstr[0] "Baixando %d arquivo"
+msgstr[1] "Baixando %d arquivos"
+
+#: downloads/island.js
+#, javascript-format
+msgid "Could not download %d file"
+msgid_plural "Could not download %d files"
+msgstr[0] "Não foi possível baixar %d arquivo"
+msgstr[1] "Não foi possível baixar %d arquivos"
+
+#: downloads/island.js
+#, javascript-format
+msgid "%d file downloaded"
+msgid_plural "%d files downloaded"
+msgstr[0] "%d arquivo baixado"
+msgstr[1] "%d arquivos baixados"
+
+#: prefs.js
+msgid "Minimal"
+msgstr "Mínima"
+
+#: prefs.js
+msgid "Only the percentage; point at it to see the file and cancel"
+msgstr "Só a porcentagem; passe o mouse para ver o arquivo e cancelar"
+
+#: prefs.js
+msgid "Compact"
+msgstr "Compacta"
+
+#: prefs.js
+msgid "Always shows the file, its progress and a button to cancel"
+msgstr "Mostra sempre o arquivo, o progresso e um botão de cancelar"
+
+#: prefs.js
+msgid "Next to the Icon"
+msgstr "Junto ao ícone"
+
+#: prefs.js
+msgid "The same as Compact, below the DriveSync icon"
+msgstr "Igual à compacta, abaixo do ícone do DriveSync"

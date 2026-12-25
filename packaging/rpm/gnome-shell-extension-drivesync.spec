@@ -33,6 +33,7 @@ make translations schemas
 %check
 msgcmp po/pt_BR.po po/drivesync-gnome-shell.pot
 node --experimental-default-type=module tests/snapshot.mjs
+node --experimental-default-type=module tests/batch.mjs
 GIO_USE_VFS=local dbus-run-session -- gjs -m tests/dbus.js
 LANGUAGE=pt_BR LC_ALL=en_US.UTF-8 gjs -m tests/translations.js
 LANGUAGE=en_US LC_ALL=en_US.UTF-8 gjs -m tests/translations.js
@@ -40,7 +41,7 @@ python3 -m unittest discover -s tests -p 'test_release.py'
 
 %install
 mkdir -p %{buildroot}%{_datadir}/gnome-shell/extensions/%{uuid}
-cp -r extension.js prefs.js metadata.json stylesheet.css provider locale icons schemas %{buildroot}%{_datadir}/gnome-shell/extensions/%{uuid}/
+cp -r extension.js prefs.js metadata.json stylesheet.css provider downloads locale icons schemas %{buildroot}%{_datadir}/gnome-shell/extensions/%{uuid}/
 
 %files
 %license LICENSE
