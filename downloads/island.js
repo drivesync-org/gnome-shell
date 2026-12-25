@@ -587,7 +587,7 @@ export class DownloadIsland {
     }
 
     _describe(entry) {
-        const {transfer, name, message, upload, cancellable, state, retrying, received, total} = entry;
+        const {id, transfer, name, message, upload, cancellable, state, retrying, received, total} = entry;
         const icon = retrying ? 'view-refresh-symbolic'
             : upload && state === STATE.RUNNING ? UPLOAD_ICON : ICONS[state];
         const title = name ?? _('File');
@@ -609,7 +609,10 @@ export class DownloadIsland {
             status: percent(value),
             cancel: cancellable ? {
                 label: _('Cancel download of %s').format(title),
-                action: () => this._onCancel(transfer),
+                action: () => {
+                    this._batch.giveUp(id);
+                    this._onCancel(transfer);
+                },
             } : null,
         };
     }

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {DownloadBatch, STATE, SHOW_AFTER, DONE_FOR, fraction} from '../downloads/batch.js';
+import {DownloadBatch, STATE, NEXT_ATTEMPT_WITHIN, SHOW_AFTER, DONE_FOR, fraction} from '../downloads/batch.js';
 import {ReviewQueue, isAnswerable} from '../downloads/reviewQueue.js';
 import {TransferList} from '../downloads/transferList.js';
 
@@ -65,6 +65,21 @@ batch.update([file('a')], 200);
 assert.deepEqual(ids(batch.view(200 + SHOW_AFTER)), ['a']);
 batch.update([file('a', STATE.DONE, 0, null)], 5000);
 assert.equal(fraction(batch.view(5000).rows), 1);
+
+// The moment without any attempt changes nothing, unless the user gave it up.
+batch.update([], 2000);
+assert.deepEqual(ids(batch.view(2000)), ['a']);
+batch.update([file('a', STATE.RUNNING, 5, 10)], 2300);
+assert.deepEqual(ids(batch.view(9000)), ['a']);
+batch.update([{...file('a'), retrying: true}], 9000);
+batch.update([], 9100);
+assert.equal(batch.view(9100).next, 9100 + NEXT_ATTEMPT_WITHIN);
+assert.deepEqual(batch.view(9100 + NEXT_ATTEMPT_WITHIN), {rows: [], next: null});
+batch.update([{...file('a'), retrying: true}], 20000);
+batch.view(20000 + SHOW_AFTER);
+batch.giveUp('a');
+batch.update([], 22000);
+assert.deepEqual(ids(batch.view(22000)), []);
 
 // Hiding leaves the downloads alone: only a failure or a new file shows up again.
 batch = new DownloadBatch();

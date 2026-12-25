@@ -5,6 +5,8 @@ export const STATE = Object.freeze({RUNNING: 'running', DONE: 'done', FAILED: 'f
 // Short downloads never show up: a panel that flashes tells the user nothing.
 export const SHOW_AFTER = 1500;
 export const DONE_FOR = 1800;
+// DriveSync lists nothing for a moment while one attempt gives way to the next.
+export const NEXT_ATTEMPT_WITHIN = 1000;
 
 // Downloads are {id, transfer, name, message, upload, cancellable, state, retrying,
 // received, total}. retrying marks a running one that waits for its next attempt.
@@ -24,7 +26,11 @@ export class DownloadBatch {
     update(downloads, now) {
         const listed = new Set(downloads.map(({id}) => id));
         for (const [id, entry] of this._entries) {
-            if (!listed.has(id) && entry.state === STATE.RUNNING)
+            if (listed.has(id) || entry.state !== STATE.RUNNING)
+                continue;
+            if (entry.retrying)
+                entry.missingAt ??= now;
+            else
                 this._entries.delete(id);
         }
         for (const id of this._dismissed) {
@@ -56,6 +62,13 @@ export class DownloadBatch {
         }
     }
 
+    // The user cancelled it, so no other attempt is expected.
+    giveUp(id) {
+        const entry = this._entries.get(id);
+        if (entry)
+            entry.retrying = false;
+    }
+
     // Takes everything out of sight. The downloads go on, and one that fails comes back.
     hide() {
         for (const [id, entry] of this._entries) {
@@ -75,6 +88,14 @@ export class DownloadBatch {
         const later = time => {
             next = Math.min(next ?? time, time);
         };
+        for (const [id, {missingAt = null}] of this._entries) {
+            if (missingAt === null)
+                continue;
+            if (now - missingAt >= NEXT_ATTEMPT_WITHIN)
+                this._entries.delete(id);
+            else
+                later(missingAt + NEXT_ATTEMPT_WITHIN);
+        }
         const entries = [...this._entries.values()].filter(({hidden}) => !hidden);
         for (const entry of entries) {
             if (entry.state === STATE.FAILED || now - entry.since >= SHOW_AFTER)
