@@ -55,6 +55,12 @@ function statusRow(status, name) {
     return row;
 }
 
+// Artwork for the provider names published by DriveSync. Others get a generic icon.
+const PROVIDER_ICONS = new Map([
+    ['Google Drive', 'google-drive.svg'],
+    ['Dropbox', 'dropbox.svg'],
+]);
+
 function statusIconDirectory(directory) {
     return directory.get_child('icons').get_child('hicolor')
         .get_child('scalable').get_child('status');
@@ -118,8 +124,9 @@ class AccountsMenu {
         if (this._headerSeparator)
             this._headerSeparator.visible = this._snapshot.accounts.length > 0;
         for (const account of this._snapshot.accounts) {
-            const icon = account.provider === 'Google Drive'
-                ? {gicon: new Gio.FileIcon({file: this._iconDirectory.get_child('google-drive.svg')})}
+            const providerIcon = PROVIDER_ICONS.get(account.provider);
+            const icon = providerIcon
+                ? {gicon: new Gio.FileIcon({file: this._iconDirectory.get_child(providerIcon)})}
                 : {icon_name: 'network-server-symbolic'};
             this._accounts.addMenuItem(cardItem(account.name, account, icon));
         }
