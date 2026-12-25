@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {DownloadBatch, STATE, SHOW_AFTER, DONE_FOR, fraction} from '../downloads/batch.js';
+import {ReviewQueue, isAnswerable} from '../downloads/reviewQueue.js';
 import {TransferList} from '../downloads/transferList.js';
 
 const file = (id, state = STATE.RUNNING, received = 0, total = 100) =>
@@ -90,9 +91,37 @@ list.update([]);
 assert.deepEqual(listed(list, transfer('2', 'running', {item: 'x'}),
     transfer('1', 'failed', {item: 'x'})), [['x', STATE.RUNNING]]);
 assert.deepEqual(list.update([transfer('4', 'running', {
-    item: 'y', file_name: 'y.pdf', direction: 'upload', completed: 3, total: 9,
+    item: 'y', file_name: 'y.pdf', message: null, direction: 'upload', completed: 3, total: 9,
 })]), [{
-    id: 'y', transfer: '4', name: 'y.pdf', upload: true, cancellable: true,
-    state: STATE.RUNNING, received: 3, total: 9,
+    id: 'y', transfer: '4', name: 'y.pdf', message: null, upload: true, cancellable: true,
+    state: STATE.RUNNING, retrying: false, received: 3, total: 9,
 }]);
+
+// Between two attempts the download is still running and keeps its progress.
+batch = new DownloadBatch();
+batch.update([file('a', STATE.RUNNING, 4, 10)], 0);
+batch.update([{...file('a', STATE.RUNNING, 0, null), retrying: true}], 100);
+assert.equal(fraction(batch.view(SHOW_AFTER).rows), 0.4);
+
+// A decision about one set of deletions never applies to another.
+const queue = new ReviewQueue();
+assert.equal(queue.current, null);
+queue.update([{id: '1'}, {id: '2'}]);
+queue.settle('1');
+assert.equal(queue.current.id, '2');
+queue.restore('1');
+assert.equal(queue.current.id, '1');
+queue.settle('1');
+queue.update([{id: '3'}]);
+assert.equal(queue.current.id, '3');
+queue.update([{id: '1'}]);
+assert.equal(queue.current.id, '1');
+
+// Nothing goes to the trash from the panel unless all of it is visible there.
+const names = count => Array.from({length: count}, () => ({name: 'a', folder: false}));
+assert.equal(isAnswerable({count: 2, items: names(2)}), true);
+assert.equal(isAnswerable({count: 2, items: []}), false);
+assert.equal(isAnswerable({count: 30, items: names(20)}), false);
+assert.equal(isAnswerable({count: 6, items: names(6)}), false);
+
 console.log('Download batch tests passed');

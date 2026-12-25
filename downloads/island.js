@@ -7,6 +7,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {BarLevel} from 'resource:///org/gnome/shell/ui/barLevel.js';
 import {gettext as _, ngettext} from 'resource:///org/gnome/shell/extensions/extension.js';
 import {DownloadBatch, STATE, fraction} from './batch.js';
+import {ReviewQueue, isAnswerable} from './reviewQueue.js';
 
 const SLIDE_TIME = 300;
 const PROGRESS_TIME = 200;
@@ -15,6 +16,10 @@ const EAR_SIZE = 14;
 // can end inside a pixel, and touching edges would let the desktop show between them.
 const OVERLAP = 1;
 const MAX_ROWS = 5;
+// A click meant for whatever was in this place must not answer a question that has
+// just appeared.
+const ANSWER_AFTER = 1000;
+const APP_ID = 'com.rtosta.DriveSync';
 
 const UPLOAD_ICON = 'send-to-symbolic';
 const ICONS = {
@@ -103,6 +108,8 @@ class DriveSyncIslandRow extends St.BoxLayout {
         // Keeps the extension of long file names readable.
         this._title.clutter_text.ellipsize = Pango.EllipsizeMode.MIDDLE;
         this._subtitle = new St.Label({style_class: 'drivesync-island-subtitle'});
+        this._subtitle.clutter_text.line_wrap = true;
+        this._subtitle.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
         labels.add_child(this._title);
         labels.add_child(this._subtitle);
         this._status = new St.Label({
@@ -126,6 +133,12 @@ class DriveSyncIslandRow extends St.BoxLayout {
             .forEach(child => line.add_child(child));
         this.add_child(line);
         this.add_child(this._bar);
+    }
+
+    // For a title that is a sentence instead of the name of a file.
+    wrapTitle() {
+        this._title.clutter_text.line_wrap = true;
+        this._title.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
     }
 
     // button: {icon, label, action} or null. expanded: null when there is no list.
@@ -166,16 +179,139 @@ class DriveSyncIslandRow extends St.BoxLayout {
     }
 });
 
-// A panel that slides out from below the top bar while downloads are running.
-// The source owns the downloads: it calls setDownloads() with the current list and
-// receives cancellation requests through onCancel(transfer). getIcon() returns the panel
+// Asks about one set of deletions. Nothing is answered by closing it or by waiting.
+const ReviewCard = GObject.registerClass(
+class DriveSyncIslandReview extends St.BoxLayout {
+    _init({onAnswer, onLater, onOpen}) {
+        super._init({
+            style_class: 'drivesync-island-details drivesync-island-review',
+            orientation: Clutter.Orientation.VERTICAL,
+        });
+        this._onAnswer = onAnswer;
+        this._onLater = onLater;
+        this._onOpen = onOpen;
+        this._timer = 0;
+        this._answers = [];
+        this.review = null;
+        this.connect('destroy', () => this._stopTimer());
+    }
+
+    // The same question can gain or lose its names while it is on screen.
+    asks(review) {
+        return JSON.stringify(this.review) === JSON.stringify(review);
+    }
+
+    render(review) {
+        this.review = review;
+        this._answers = [];
+        this.destroy_all_children();
+        const {id, count, items, remote, provider, account} = review;
+        const header = new Row();
+        header.render({
+            icon: 'user-trash-symbolic',
+            title: remote
+                ? ngettext('Move %d item to the %s trash?', 'Move %d items to the %s trash?', count)
+                    .format(count, provider)
+                : ngettext('Move %d item to the trash of this computer?',
+                    'Move %d items to the trash of this computer?', count).format(count),
+            subtitle: [
+                remote ? _('Deleted on this computer') : _('Deleted in %s').format(provider),
+                account,
+            ].filter(Boolean).join(' · '),
+            button: {
+                icon: 'window-close-symbolic',
+                label: _('Decide later'),
+                action: () => this._onLater(id),
+            },
+        });
+        header.wrapTitle();
+        this.add_child(header);
+
+        const buttons = new St.BoxLayout({
+            style_class: 'drivesync-island-buttons', x_expand: true,
+        });
+        if (isAnswerable(review)) {
+            for (const {name, folder} of items)
+                this.add_child(itemLine(name, folder));
+            buttons.add_child(this._button(ngettext('Keep', 'Keep All', count),
+                () => this._onAnswer(id, false)));
+            buttons.add_child(this._button(_('Move to Trash'),
+                () => this._onAnswer(id, true), 'drivesync-island-destructive'));
+        } else {
+            buttons.add_child(this._button(_('Review in DriveSync'), () => this._onOpen(id)));
+        }
+        this.add_child(buttons);
+        this.arm();
+    }
+
+    _button(label, action, style = '') {
+        const button = new St.Button({
+            style_class: `button drivesync-island-answer ${style}`,
+            label, can_focus: true, x_expand: true,
+        });
+        button.connect('clicked', action);
+        this._answers.push(button);
+        return button;
+    }
+
+    // Accepts answers only after the question was on screen for a moment.
+    arm() {
+        this.disarm();
+        this._timer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, ANSWER_AFTER, () => {
+            this._timer = 0;
+            this._setReactive(true);
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    disarm() {
+        this._stopTimer();
+        this._setReactive(false);
+    }
+
+    _setReactive(reactive) {
+        for (const button of this._answers) {
+            button.reactive = reactive;
+            button.opacity = reactive ? 255 : 128;
+        }
+    }
+
+    _stopTimer() {
+        if (this._timer)
+            GLib.source_remove(this._timer);
+        this._timer = 0;
+    }
+});
+
+function itemLine(name, folder) {
+    const line = new St.BoxLayout({style_class: 'drivesync-island-item'});
+    line.add_child(new St.Icon({
+        style_class: 'drivesync-island-icon',
+        icon_name: folder ? 'folder-symbolic' : 'text-x-generic-symbolic',
+        y_align: Clutter.ActorAlign.CENTER,
+    }));
+    const label = new St.Label({
+        text: name, x_expand: true, y_align: Clutter.ActorAlign.CENTER,
+    });
+    label.clutter_text.ellipsize = Pango.EllipsizeMode.MIDDLE;
+    line.add_child(label);
+    return line;
+}
+
+// A panel that slides out from below the top bar while downloads are running or
+// deletions wait for an answer.
+// The source owns both: it calls setDownloads() and setReviews() with the current lists,
+// receives cancellation requests through onCancel(transfer) and answers through
+// onAnswer(id, trash, onDone), and opens DriveSync for onOpen(). getIcon() returns the panel
 // icon that STYLE.ICON places the island under.
 export class DownloadIsland {
-    constructor({style, getIcon, onCancel, onResize}) {
+    constructor({style, getIcon, onCancel, onAnswer, onOpen, onResize}) {
         this._style = style;
         this._getIcon = getIcon;
         this._onCancel = onCancel;
+        this._onAnswer = onAnswer;
         this._batch = new DownloadBatch();
+        this._queue = new ReviewQueue();
         this._rows = new Map();
         this._expanded = false;
         this._timer = 0;
@@ -200,7 +336,7 @@ export class DownloadIsland {
             track_hover: true,
             clip_to_allocation: true,
             text_direction: Clutter.get_default_text_direction(),
-            accessible_name: _('DriveSync downloads'),
+            accessible_name: 'DriveSync',
         });
         this._slider.add_child(this._ears[0]);
         this._slider.add_child(this._body);
@@ -243,8 +379,18 @@ export class DownloadIsland {
         this._details.add_child(this._list);
         this._body.add_child(this._pill);
         this._body.add_child(this._details);
-        this._pill.visible = style === STYLE.MINIMAL;
-        this._details.visible = !this._pill.visible;
+        this._card = new ReviewCard({
+            onAnswer: (id, trash) => this._answer(id, trash),
+            onLater: id => this._settle(id),
+            onOpen: id => {
+                this._settle(id);
+                onOpen();
+            },
+        });
+        this._body.add_child(this._card);
+        this._pill.visible = false;
+        this._details.visible = false;
+        this._card.visible = false;
         this._body.connect('notify::hover', () => this._refresh());
 
         Main.layoutManager.addTopChrome(this._clip, {trackFullscreen: true});
@@ -263,12 +409,34 @@ export class DownloadIsland {
             Main.messageTray.connectObject('notify::visible', () => this._sync(), this);
         Main.overview.connectObject(
             'showing', () => this._sync(), 'hidden', () => this._sync(), this);
+        global.display.connectObject('notify::focus-window', () => this._refresh(), this);
         this._matchPanel();
         this._place();
     }
 
     setDownloads(downloads) {
         this._batch.update(downloads, now());
+        this._refresh();
+    }
+
+    setReviews(reviews) {
+        this._queue.update(reviews);
+        this._refresh();
+    }
+
+    _answer(id, trash) {
+        this._settle(id);
+        this._onAnswer(id, trash, accepted => {
+            if (accepted || !this._clip)
+                return;
+            this._queue.restore(id);
+            this._refresh();
+        });
+    }
+
+    _settle(id) {
+        this._card.disarm();
+        this._queue.settle(id);
         this._refresh();
     }
 
@@ -318,14 +486,38 @@ export class DownloadIsland {
                     return GLib.SOURCE_REMOVE;
                 });
         }
-        this._wanted = rows.length > 0;
+        // The DriveSync window asks by itself about the same deletions.
+        const review = isDriveSync(global.display.focus_window) ? null : this._queue.current;
+        this._wanted = rows.length > 0 || review !== null;
         // The last content stays in place while the island slides away.
         if (this._wanted)
-            this._render(rows);
+            this._render(rows, review);
         this._sync();
     }
 
-    _render(rows) {
+    _render(rows, review) {
+        const header = rows.length > 0 ? this._renderDownloads(rows) : null;
+        // A question and the file of a failure are never reduced to the pill.
+        const small = this._style === STYLE.MINIMAL && !this._body.hover &&
+            review === null && header.state !== STATE.FAILED;
+        const details = header !== null && !small;
+        const asked = review === null || this._card.asks(review);
+        if (this._pill.visible === small && this._details.visible === details &&
+            this._card.visible === (review !== null) && asked)
+            return;
+        this._resize(() => {
+            this._pill.visible = small;
+            this._details.visible = details;
+            this._card.visible = review !== null;
+            if (!asked)
+                this._card.render(review);
+            else if (review !== null)
+                this._card.arm();
+        });
+    }
+
+    // Returns what the first line shows.
+    _renderDownloads(rows) {
         const several = rows.length > 1;
         if (!several)
             this._setExpanded(false);
@@ -356,25 +548,18 @@ export class DownloadIsland {
         const hidden = several ? rows.length - listed.length : 0;
         this._more.visible = hidden > 0;
         this._more.text = ngettext('%d more file', '%d more files', hidden).format(hidden);
-
-        // A failure needs the name of the file, so it is never reduced to the pill.
-        const small = this._style === STYLE.MINIMAL && !this._body.hover &&
-            header.state !== STATE.FAILED;
-        if (this._pill.visible !== small) {
-            this._resize(() => {
-                this._pill.visible = small;
-                this._details.visible = !small;
-            });
-        }
+        return header;
     }
 
     // Failures in the list are dismissed together, through the header.
-    _describe({transfer, name, upload, cancellable, state, received, total}, listed = false) {
-        const icon = upload && state === STATE.RUNNING ? UPLOAD_ICON : ICONS[state];
+    _describe(entry, listed = false) {
+        const {transfer, name, message, upload, cancellable, state, retrying, received, total} = entry;
+        const icon = retrying ? 'view-refresh-symbolic'
+            : upload && state === STATE.RUNNING ? UPLOAD_ICON : ICONS[state];
         const title = name ?? _('File');
         if (state === STATE.FAILED) {
             return {
-                icon, state, title, subtitle: _('Could not download'),
+                icon, state, title, subtitle: message ?? _('Could not download'),
                 button: listed ? null : this._closeButton(),
             };
         }
@@ -384,7 +569,7 @@ export class DownloadIsland {
         return {
             icon, state, title, value,
             // Without a name or a percentage, tells what the row is about.
-            subtitle: value === null || name === null
+            subtitle: retrying ? _('Trying again shortly…') : value === null || name === null
                 ? upload ? _('Uploading…') : _('Downloading…')
                 : '',
             status: percent(value),
@@ -486,6 +671,8 @@ export class DownloadIsland {
             slider.translation_y = -height;
             slider.show();
         }
+        if (open && this._card.visible)
+            this._card.arm();
         slider.ease({
             translation_y: open ? 0 : -height,
             duration: SLIDE_TIME,
@@ -508,8 +695,15 @@ export class DownloadIsland {
         Main.messageTray.disconnectObject(this);
         this._menu?.disconnectObject(this);
         Main.overview.disconnectObject(this);
+        global.display.disconnectObject(this);
         this._clip.destroy();
+        this._clip = null;
     }
+}
+
+function isDriveSync(window) {
+    return window?.get_sandboxed_app_id() === APP_ID ||
+        (window?.get_gtk_application_id()?.startsWith(APP_ID) ?? false);
 }
 
 function percent(value) {

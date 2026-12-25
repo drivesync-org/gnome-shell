@@ -59,8 +59,8 @@ msgid "Clicking opens a menu with your accounts"
 msgstr "O clique abre um menu com suas contas"
 
 #: extension.js
-msgid "Simulate Downloads"
-msgstr "Simular downloads"
+msgid "Simulate"
+msgstr "Simular"
 
 #: extension.js
 msgid "One File"
@@ -75,20 +75,16 @@ msgid "Failure"
 msgstr "Falha"
 
 #: prefs.js
-msgid "Downloads"
-msgstr "Downloads"
+msgid "Panel Below the Top Bar"
+msgstr "Painel abaixo da barra superior"
 
 #: prefs.js
-msgid "Show Progress Below the Top Bar"
-msgstr "Mostrar o progresso abaixo da barra superior"
+msgid "Download Progress"
+msgstr "Progresso dos downloads"
 
 #: prefs.js
 msgid "A small panel appears while a file is being downloaded"
 msgstr "Um pequeno painel aparece enquanto um arquivo está sendo baixado"
-
-#: downloads/island.js
-msgid "DriveSync downloads"
-msgstr "Downloads do DriveSync"
 
 #: downloads/island.js
 msgid "Could not download"
@@ -163,20 +159,13 @@ msgstr "Junto ao ícone"
 msgid "The same as Compact, below the DriveSync icon"
 msgstr "Igual à compacta, abaixo do ícone do DriveSync"
 
-#: extension.js
-#, javascript-format
-msgid "%d more account"
-msgid_plural "%d more accounts"
-msgstr[0] "mais %d conta"
-msgstr[1] "mais %d contas"
-
 #: prefs.js
 msgid "Top Bar"
 msgstr "Barra superior"
 
 #: prefs.js
-msgid "Show Summary on Hover"
-msgstr "Mostrar resumo ao passar o mouse"
+msgid "Show Accounts on Hover"
+msgstr "Mostrar contas ao passar o mouse"
 
 #: prefs.js
 msgid "Rest the pointer on the icon to see the status of your accounts. Available when the icon is with the system icons"
@@ -185,6 +174,10 @@ msgstr "Deixe o ponteiro sobre o ícone para ver a situação das suas contas. D
 #: downloads/island.js
 msgid "File"
 msgstr "Arquivo"
+
+#: downloads/island.js
+msgid "Trying again shortly…"
+msgstr "Nova tentativa em instantes…"
 
 #: downloads/island.js
 msgid "Uploading…"
@@ -211,3 +204,60 @@ msgid "%d file synchronized"
 msgid_plural "%d files synchronized"
 msgstr[0] "%d arquivo sincronizado"
 msgstr[1] "%d arquivos sincronizados"
+
+#: prefs.js
+msgid "DriveSync does not send a notification for what appears here"
+msgstr "O DriveSync não envia notificação do que aparece aqui"
+
+#: prefs.js
+msgid "Deletions Waiting for You"
+msgstr "Exclusões à espera da sua resposta"
+
+#: prefs.js
+msgid "Keep the files or move them to the trash without opening DriveSync. File names only appear while DriveSync shares synchronization details"
+msgstr "Mantenha os arquivos ou mova-os para a lixeira sem abrir o DriveSync. Os nomes só aparecem enquanto o DriveSync compartilha os detalhes da sincronização"
+
+#: extension.js
+msgid "Deletion"
+msgstr "Exclusão"
+
+#: downloads/island.js
+msgid "Deleted on this computer"
+msgstr "Excluído neste computador"
+
+#: downloads/island.js
+#, javascript-format
+msgid "Deleted in %s"
+msgstr "Excluído no %s"
+
+#: downloads/island.js
+msgid "Decide later"
+msgstr "Decidir depois"
+
+#: downloads/island.js
+msgid "Move to Trash"
+msgstr "Mover para a lixeira"
+
+#: downloads/island.js
+msgid "Review in DriveSync"
+msgstr "Revisar no DriveSync"
+
+#: downloads/island.js
+#, javascript-format
+msgid "Move %d item to the %s trash?"
+msgid_plural "Move %d items to the %s trash?"
+msgstr[0] "Mover %d item para a lixeira do %s?"
+msgstr[1] "Mover %d itens para a lixeira do %s?"
+
+#: downloads/island.js
+#, javascript-format
+msgid "Move %d item to the trash of this computer?"
+msgid_plural "Move %d items to the trash of this computer?"
+msgstr[0] "Mover %d item para a lixeira deste computador?"
+msgstr[1] "Mover %d itens para a lixeira deste computador?"
+
+#: downloads/island.js
+msgid "Keep"
+msgid_plural "Keep All"
+msgstr[0] "Manter"
+msgstr[1] "Manter todos"

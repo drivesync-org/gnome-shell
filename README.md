@@ -13,8 +13,7 @@ This optional extension adds DriveSync to the GNOME top bar and Quick Settings m
 - Lists your accounts and the status of each one in Quick Settings.
 - Opens DriveSync from the same menu.
 
-The extension only displays information. DriveSync keeps synchronizing your files
-with or without it.
+DriveSync keeps synchronizing your files with or without the extension.
 
 ## Requirements
 
@@ -66,9 +65,9 @@ Open the extension's settings in the **Extensions** app and pick an **Icon Posit
 
 <img src="docs/preferences.png" alt="Extension settings with the two icon position options" width="600">
 
-- **With the System Icons** (default): clicking opens Quick Settings, where DriveSync has
-  its own tile.
-- **Separate in the Top Bar**: clicking opens a menu with your accounts.
+- **With the System Icons** (default): point at the icon to see your accounts. Clicking
+  opens Quick Settings, where DriveSync has its own tile.
+- **Separate in the Top Bar**: clicking opens the same menu with your accounts.
 
 <img src="docs/icon-separate.png" alt="DriveSync as a separate top bar button, with its menu showing two synchronized accounts" width="400">
 
@@ -102,6 +101,32 @@ You can also turn on **Include Automatic Synchronization** to see the files that
 sends and receives by itself. These cannot be cancelled there.
 
 File names only appear while **Share Synchronization Details** is on in DriveSync's settings.
+
+## Deletions
+
+> [!NOTE]
+> Not in any release yet, like the download progress.
+
+When DriveSync needs your confirmation before moving files to the trash, the question appears
+in the same panel, below the top bar:
+
+<img src="docs/deletions.png" alt="A panel below the clock asking whether to move two items to the Google Drive trash, with their names and the buttons Keep All and Move to Trash" width="400">
+
+- **Keep All** brings the files back where they were deleted.
+- **Move to Trash** deletes them on the other side too. You can still restore them from
+  that trash.
+- **×** leaves the decision for later. Nothing is deleted until you answer.
+
+You can only answer there when all the file names fit in the panel, up to five, and
+**Share Synchronization Details** is on in DriveSync's settings. Otherwise, the panel takes
+you to DriveSync to review them. You can turn the questions off in the extension's settings.
+
+## Notifications
+
+While the panel shows a download or a deletion, DriveSync does not also send a notification
+about it. Conflicts and other problems still arrive as notifications, and so does everything
+else when the extension is off. To get them all again, turn off **Avoid Repeated
+Notifications** in DriveSync's preferences.
 
 ## Update
 

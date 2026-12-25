@@ -34,6 +34,11 @@
 .drivesync-island-row:done .drivesync-island-icon,
 .drivesync-island-pill:done .drivesync-island-icon { color: #33d17a; }
 .drivesync-island-row:failed .drivesync-island-icon { color: #f6d32d; }
+.drivesync-island-review { spacing: 0.35em; padding-top: 0.2em; }
+.drivesync-island-item { spacing: 0.6em; padding: 0.15em 0.3em; }
+.drivesync-island-buttons { spacing: 0.6em; padding: 0.4em 0.3em 0; }
+.drivesync-island-answer { padding: 0.4em 0.8em; border-radius: 0.8em; }
+.drivesync-island-destructive { color: #ff7b63; }
 .drivesync-island-bar {
     height: 0.36em;
     -barlevel-height: 0.36em;
@@ -42,10 +47,3 @@
     -barlevel-overdrive-color: -st-accent-color;
     -barlevel-overdrive-separator-width: 0;
 }
-
-/* Summary shown while the pointer rests on the icon. */
-.drivesync-hover { spacing: 0.4em; padding: 0.9em 1.1em; border-radius: 1.2em; max-width: 26em; text-align: left; }
-.drivesync-hover-title { font-weight: bold; }
-.drivesync-hover-description { font-size: 0.9em; }
-.drivesync-hover-accounts { spacing: 0.4em; padding: 0.3em 0; }
-.drivesync-hover-status { font-size: 0.9em; padding-left: 1.5em; }

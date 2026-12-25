@@ -2,13 +2,15 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import {DbusProvider} from '../provider/dbusProvider.js';
+import {DeletionsProvider} from '../provider/deletions.js';
 import {TransfersProvider} from '../provider/transfers.js';
 
 const NAME = 'com.rtosta.DriveSync.Desktop';
 const PATH = '/com/rtosta/DriveSync/Desktop';
 const IFACE = 'com.rtosta.DriveSync.Indicator1';
 const xml = `<node><interface name="${IFACE}"><property name="ApiVersion" type="u" access="read"/><property name="Presentation" type="a{sv}" access="read"/></interface></node>`;
-const transfersXml = `<node><interface name="com.rtosta.DriveSync.Transfers1"><property name="ApiVersion" type="u" access="read"/><property name="Transfers" type="aa{sv}" access="read"/><method name="Cancel"><arg type="s" direction="in"/><arg type="b" direction="out"/></method></interface></node>`;
+const transfersXml = `<node><interface name="com.rtosta.DriveSync.Transfers1"><property name="ApiVersion" type="u" access="read"/><property name="Transfers" type="aa{sv}" access="read"/><method name="Cancel"><arg type="s" direction="in"/><arg type="b" direction="out"/></method><method name="Present"><arg type="b" direction="in"/></method></interface></node>`;
+const deletionsXml = `<node><interface name="com.rtosta.DriveSync.Deletions1"><property name="ApiVersion" type="u" access="read"/><property name="Reviews" type="aa{sv}" access="read"/><method name="Answer"><arg type="s" direction="in"/><arg type="b" direction="in"/><arg type="b" direction="out"/></method><method name="Present"><arg type="b" direction="in"/></method></interface></node>`;
 const delay = ms => new Promise(resolve => GLib.timeout_add(GLib.PRIORITY_DEFAULT, ms, () => { resolve(); return GLib.SOURCE_REMOVE; }));
 function assert(condition, message) { if (!condition) throw new Error(message); }
 const provider = new DbusProvider();
@@ -94,6 +96,7 @@ try {
         id: new GLib.Variant('s', id), direction: new GLib.Variant('s', 'download'),
         state: new GLib.Variant('s', 'running'), requested: new GLib.Variant('b', true),
         cancellable: new GLib.Variant('b', true), completed: new GLib.Variant('t', 5)})));
+    let present = [];
     const service = Gio.DBusExportedObject.wrapJSObject(transfersXml, {
         ApiVersion: 0,
         get Transfers() { return variant().deepUnpack(); },
@@ -102,18 +105,65 @@ try {
             service.emit_property_changed('Transfers', variant());
             return true;
         },
+        Present(value) { present.push(value); },
     });
     service.export(bus, PATH);
     name = Gio.bus_own_name_on_connection(bus, NAME, Gio.BusNameOwnerFlags.NONE, null, null);
     await until(() => listed.length === 2);
+    await until(() => present.length === 1);
+    assert(present[0], 'The surface is declared once it shows the transfers');
     assert(listed[0].received === 5 && listed[0].name === null, 'Measurement without a name');
     transfers.cancel('1');
     await until(() => listed.length === 1 && listed[0].transfer === '2');
     Gio.bus_unown_name(name); name = 0;
     await until(() => listed.length === 0);
+    name = Gio.bus_own_name_on_connection(bus, NAME, Gio.BusNameOwnerFlags.NONE, null, null);
+    await until(() => present.length === 2);
+    assert(present[1], 'A restarted DriveSync is told again');
     transfers.dispose();
+    await until(() => present.length === 3);
+    assert(!present[2], 'Turning the surface off returns the notifications');
     service.unexport();
-    print('D-Bus cards, privacy, stale revision, incompatibility, owner loss, restart and transfer tests passed');
+
+    // Deletions: what is not shared stays unknown, and an answer names one review.
+    present = [];
+    const answers = [];
+    let reviews = [];
+    const deletionService = Gio.DBusExportedObject.wrapJSObject(deletionsXml, {
+        ApiVersion: 0,
+        get Reviews() {
+            return [{
+                id: new GLib.Variant('s', '7'), target: new GLib.Variant('s', 'remote'),
+                provider_name: new GLib.Variant('s', 'Dropbox'), count: new GLib.Variant('u', 1),
+                items: new GLib.Variant('a(sb)', [['Drafts', true]]),
+            }, {
+                id: new GLib.Variant('s', '8'), target: new GLib.Variant('s', 'computer'),
+                provider_name: new GLib.Variant('s', 'Dropbox'), count: new GLib.Variant('u', 3),
+            }];
+        },
+        Answer(id, trash) {
+            answers.push([id, trash]);
+            return id === '7';
+        },
+        Present(value) { present.push(value); },
+    });
+    deletionService.export(bus, PATH);
+    const deletions = new DeletionsProvider({onChange: list => { reviews = list; }});
+    await until(() => reviews.length === 2 && present.length === 1);
+    assert(reviews[0].remote && reviews[0].items[0].folder && reviews[0].items[0].name === 'Drafts', 'Shared names');
+    assert(!reviews[1].remote && reviews[1].items.length === 0 && reviews[1].account === null, 'Private names');
+    const accepted = [];
+    deletions.answer('7', true, value => accepted.push(value));
+    await until(() => accepted.length === 1);
+    deletions.answer('8', false, value => accepted.push(value));
+    await until(() => accepted.length === 2);
+    assert(accepted[0] && !accepted[1], 'Only an accepted answer counts');
+    assert(JSON.stringify(answers) === '[["7",true],["8",false]]', 'Answers as given');
+    Gio.bus_unown_name(name); name = 0;
+    await until(() => reviews.length === 0);
+    deletions.dispose();
+    deletionService.unexport();
+    print('D-Bus cards, privacy, stale revision, incompatibility, owner loss, restart, transfer and deletion tests passed');
 } finally {
     if (name) Gio.bus_unown_name(name);
     object.unexport(); provider.dispose();

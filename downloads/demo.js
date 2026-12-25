@@ -1,4 +1,4 @@
-// Simulated downloads for trying the island in the Devel extension.
+// Simulated downloads and deletions for trying the island in the Devel extension.
 import GLib from 'gi://GLib';
 import {STATE} from './batch.js';
 
@@ -17,8 +17,10 @@ const SCENARIOS = {
 };
 
 export class DownloadDemo {
-    constructor(publish) {
+    constructor(publish, publishReviews) {
         this._publish = publish;
+        this._publishReviews = publishReviews;
+        this._reviews = [];
         this._downloads = [];
         this._sequence = 0;
         this._timer = 0;
@@ -34,6 +36,23 @@ export class DownloadDemo {
         }
         this._timer ||= GLib.timeout_add(GLib.PRIORITY_DEFAULT, TICK, () => this._tick());
         this._publish(this._downloads);
+    }
+
+    startDeletion() {
+        this._reviews.push({
+            id: `demo-${++this._sequence}`, remote: true, provider: 'Google Drive', count: 2,
+            items: [{name: 'Old notes.txt', folder: false}, {name: 'Drafts', folder: true}],
+            account: 'alex.silva@example.com',
+        });
+        this._publishReviews(this._reviews);
+    }
+
+    // Whether the review was one of these.
+    answer(id) {
+        const count = this._reviews.length;
+        this._reviews = this._reviews.filter(review => review.id !== id);
+        this._publishReviews(this._reviews);
+        return this._reviews.length < count;
     }
 
     cancel(id) {

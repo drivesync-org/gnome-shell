@@ -3,22 +3,22 @@ import St from 'gi://St';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Clutter from 'gi://Clutter';
-import Pango from 'gi://Pango';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as QuickSettings from 'resource:///org/gnome/shell/ui/quickSettings.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
-import {Extension, gettext as _, ngettext} from 'resource:///org/gnome/shell/extensions/extension.js';
+import {Extension, gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 import {DbusProvider} from './provider/dbusProvider.js';
+import {DeletionsProvider} from './provider/deletions.js';
 import {TransfersProvider} from './provider/transfers.js';
 import {AVAILABILITY} from './provider/snapshot.js';
 import {DownloadIsland} from './downloads/island.js';
 import {DownloadDemo} from './downloads/demo.js';
 
 const APP_ID = 'com.rtosta.DriveSync.desktop';
-// Skips the summary when the pointer only crosses the icon.
+// Skips the card when the pointer only crosses the icon, and gives it time to
+// reach the card.
 const HOVER_DELAY_MS = 300;
-const HOVER_MAX_ACCOUNTS = 6;
 
 function openDriveSync() {
     const app = Gio.DesktopAppInfo.new(APP_ID);
@@ -73,6 +73,10 @@ function statusIconDirectory(directory) {
         .get_child('scalable').get_child('status');
 }
 
+function panelIcon(iconDirectory, snapshot) {
+    return new Gio.FileIcon({file: iconDirectory.get_child(`${snapshot.panelIcon}.svg`)});
+}
+
 function cardItem(name, status, iconProperties) {
     const item = new PopupMenu.PopupBaseMenuItem({
         reactive: false, can_focus: false, style_class: 'drivesync-card',
@@ -91,10 +95,11 @@ function cardItem(name, status, iconProperties) {
     return item;
 }
 
-// Fills a menu with the account cards and the application action. Shared by the
-// Quick Settings tile and the separate panel button.
+// Fills a menu with the account cards and the application action. The menus that
+// open from the icon are this same card, headed by the overall status; the Quick
+// Settings tile already shows that status in the header of its own menu.
 class AccountsMenu {
-    constructor(menu, iconDirectory, header = null) {
+    constructor(menu, iconDirectory, {showHome = false} = {}) {
         this._menu = menu;
         this._iconDirectory = iconDirectory;
         // Account cards are only built while the menu is visible. Connect before
@@ -104,10 +109,11 @@ class AccountsMenu {
             if (open && this._dirty && this._snapshot)
                 this._renderAccounts();
         });
-        if (header) {
-            menu.addMenuItem(header);
-            this._headerSeparator = new PopupMenu.PopupSeparatorMenuItem();
-            menu.addMenuItem(this._headerSeparator);
+        if (showHome) {
+            this._home = new PopupMenu.PopupMenuSection();
+            menu.addMenuItem(this._home);
+            this._homeSeparator = new PopupMenu.PopupSeparatorMenuItem();
+            menu.addMenuItem(this._homeSeparator);
         }
         this._accounts = new PopupMenu.PopupMenuSection();
         menu.addMenuItem(this._accounts);
@@ -118,6 +124,11 @@ class AccountsMenu {
     render(snapshot) {
         this._snapshot = snapshot;
         this._dirty = true;
+        if (this._home) {
+            const gicon = panelIcon(this._iconDirectory, snapshot);
+            this._home.removeAll();
+            this._home.addMenuItem(cardItem('DriveSync', snapshot.home, {gicon}));
+        }
         if (this._menu.isOpen)
             this._renderAccounts();
         else if (snapshot.availability !== AVAILABILITY.AVAILABLE)
@@ -128,8 +139,8 @@ class AccountsMenu {
         this._dirty = false;
         this._accounts.removeAll();
         // Separators only update themselves when the menu opens.
-        if (this._headerSeparator)
-            this._headerSeparator.visible = this._snapshot.accounts.length > 0;
+        if (this._homeSeparator)
+            this._homeSeparator.visible = this._snapshot.accounts.length > 0;
         for (const account of this._snapshot.accounts) {
             const providerIcon = PROVIDER_ICONS.get(account.provider);
             const icon = providerIcon
@@ -140,128 +151,80 @@ class AccountsMenu {
     }
 }
 
-// A read-only summary shown under the icon while the pointer rests on it. It
-// never takes pointer events, so clicks still reach GNOME's own button.
-class HoverSummary {
-    constructor(indicator, systemMenu, getInset) {
+// Opens the card while the pointer rests on the icon among GNOME's indicators or
+// on the card itself. It takes no grab, so clicks still reach GNOME's own button.
+class HoverCard {
+    constructor(indicator, iconDirectory, systemMenu, getInset) {
         this._indicator = indicator;
-        this._getInset = getInset;
         this._systemMenu = systemMenu;
+        this._getInset = getInset;
         this._timeout = 0;
-        this._box = verticalBox({
-            style_class: 'dash-label drivesync-hover', visible: false, reactive: false,
-        });
-        Main.layoutManager.addTopChrome(this._box);
+        this.menu = new PopupMenu.PopupMenu(indicator, 0.5, St.Side.TOP);
+        this.menu.actor.add_style_class_name('panel-menu');
+        this.menu.actor.track_hover = true;
+        this.menu.actor.hide();
+        Main.layoutManager.addTopChrome(this.menu.actor);
+        this._accountsMenu = new AccountsMenu(this.menu, iconDirectory, {showHome: true});
         indicator.track_hover = true;
-        indicator.connectObject('notify::hover', () => this._hoverChanged(), this);
-        systemMenu.connectObject('open-state-changed', () => this._hide(), this);
+        for (const actor of [indicator, this.menu.actor])
+            actor.connectObject('notify::hover', () => this._hoverChanged(), this);
+        systemMenu.connectObject('open-state-changed', () => this._close(), this);
     }
 
     render(snapshot) {
-        this._snapshot = snapshot;
-        if (this._box.visible)
-            this._show();
+        this._accountsMenu.render(snapshot);
     }
 
     // Follows the download island, which can be open right below the icon.
     arrange() {
-        if (this._box.visible)
-            this._place();
+        const {scale_factor: scaleFactor} = St.ThemeContext.get_for_stage(global.stage);
+        const inset = this._getInset() / scaleFactor;
+        this.menu.actor.style = inset > 0 ? `-boxpointer-gap: ${inset}px;` : null;
     }
 
     _hoverChanged() {
-        this._hide();
-        if (!this._indicator.hover || this._systemMenu.isOpen)
+        this._cancelTimeout();
+        const wanted = this._indicator.hover || this.menu.actor.hover;
+        if (wanted === this.menu.isOpen)
             return;
         this._timeout = GLib.timeout_add(GLib.PRIORITY_DEFAULT, HOVER_DELAY_MS, () => {
             this._timeout = 0;
-            this._show();
+            if (wanted)
+                this._open();
+            else
+                this._close();
             return GLib.SOURCE_REMOVE;
         });
     }
 
-    _show() {
-        const {home} = this._snapshot;
-        // Accounts that need the person come first, so the limit never hides them.
-        const needsAttention = account => account.tone === 'warning';
-        const accounts = this._snapshot.accounts
-            .toSorted((a, b) => needsAttention(b) - needsAttention(a));
-        this._box.destroy_all_children();
-        this._box.add_child(new St.Label({
-            text: 'DriveSync',
-            x_align: Clutter.ActorAlign.START,
-            style_class: 'drivesync-hover-title',
-        }));
-        // A single account already tells the whole status.
-        if (accounts.length !== 1)
-            this._box.add_child(statusRow(home, home.title));
-        if (accounts.length > 0)
-            this._box.add_child(this._accountList(accounts));
-        // Explains only what needs the person; routine states stay short.
-        if (home.description && (home.tone === 'warning' || accounts.length === 0)) {
-            const description = new St.Label({
-                text: home.description, style_class: 'drivesync-hover-description',
-            });
-            description.clutter_text.line_wrap = true;
-            description.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
-            this._box.add_child(description);
-        }
-        this._box.show();
-        this._place();
-    }
-
-    _accountList(accounts) {
-        const list = verticalBox({style_class: 'drivesync-hover-accounts'});
-        for (const account of accounts.slice(0, HOVER_MAX_ACCOUNTS)) {
-            const row = statusRow(account, account.name);
-            row.add_child(new St.Label({
-                text: account.title,
-                y_align: Clutter.ActorAlign.CENTER,
-                style_class: 'drivesync-hover-status',
-            }));
-            list.add_child(row);
-        }
-        const hidden = accounts.length - HOVER_MAX_ACCOUNTS;
-        if (hidden > 0) {
-            list.add_child(new St.Label({
-                text: ngettext('%d more account', '%d more accounts', hidden).format(hidden),
-                x_align: Clutter.ActorAlign.START,
-                style_class: 'drivesync-hover-status',
-            }));
-        }
-        return list;
-    }
-
-    _place() {
-        const monitor = Main.layoutManager.findMonitorForActor(this._indicator);
-        if (!monitor) {
-            this._box.hide();
+    _open() {
+        if (this._systemMenu.isOpen)
             return;
-        }
-        const [x, y] = this._indicator.get_transformed_position();
-        const [width, height] = this._indicator.get_transformed_size();
-        const [boxWidth] = this._box.get_size();
-        const gap = Math.round(height / 4);
-        const left = x + (width - boxWidth) / 2;
-        const rightmost = monitor.x + monitor.width - boxWidth - gap;
-        this._box.set_position(
-            Math.round(Math.max(monitor.x + gap, Math.min(rightmost, left))),
-            Math.round(y + height + this._getInset() + gap));
+        // Pointing at an action must not take the keyboard from the window in use.
+        for (const item of this.menu.box.get_children())
+            item.can_focus = false;
+        this.arrange();
+        this.menu.open();
     }
 
-    _hide() {
+    _close() {
+        this._cancelTimeout();
+        this.menu.close();
+    }
+
+    _cancelTimeout() {
         if (this._timeout)
             GLib.source_remove(this._timeout);
         this._timeout = 0;
-        this._box.hide();
     }
 
     destroy() {
-        this._hide();
+        this._cancelTimeout();
+        this._systemMenu.disconnectObject(this);
         this._indicator.disconnectObject(this);
         this._indicator.track_hover = false;
-        this._systemMenu.disconnectObject(this);
-        this._box.destroy();
+        this.menu.actor.disconnectObject(this);
+        this.menu.destroy();
     }
 }
 
@@ -302,39 +265,28 @@ class DriveSyncToggle extends QuickSettings.QuickMenuToggle {
 // Shown inside GNOME's own system indicators, next to network, sound and battery.
 const DriveSyncIndicator = GObject.registerClass(
 class DriveSyncIndicator extends QuickSettings.SystemIndicator {
-    _init(provider, directory, settings, systemMenu, getInset) {
+    _init(provider, directory, {systemMenu, showCard, getInset}) {
         super._init();
-        this._settings = settings;
-        this._systemMenu = systemMenu;
-        this._getInset = getInset;
         this._iconDirectory = statusIconDirectory(directory);
         this._statusIcon = this._addIndicator();
         this._menuToggle = new DriveSyncToggle(this._iconDirectory);
         this.quickSettingsItems.push(this._menuToggle);
+        if (showCard)
+            this._card = new HoverCard(this, this._iconDirectory, systemMenu, getInset);
         this._unsubscribe = provider.subscribe(snapshot => this._render(snapshot));
-        settings.connectObject('changed::hover-summary', () => this._syncSummary(), this);
-        this._syncSummary();
     }
 
-    arrangeSummary() {
-        this._summary?.arrange();
+    get menus() {
+        return [this._menuToggle.menu, ...this._card ? [this._card.menu] : []];
     }
 
-    _syncSummary() {
-        this._summary?.destroy();
-        this._summary = null;
-        if (this._settings.get_boolean('hover-summary')) {
-            this._summary = new HoverSummary(this, this._systemMenu, this._getInset);
-            this._summary.render(this._snapshot);
-        }
+    arrangeCard() {
+        this._card?.arrange();
     }
 
     _render(snapshot) {
-        this._snapshot = snapshot;
-        this._summary?.render(snapshot);
-        this._statusIcon.gicon = new Gio.FileIcon({
-            file: this._iconDirectory.get_child(`${snapshot.panelIcon}.svg`),
-        });
+        this._card?.render(snapshot);
+        this._statusIcon.gicon = panelIcon(this._iconDirectory, snapshot);
         this._statusIcon.accessible_name = `DriveSync: ${snapshot.home.title}`;
         this._menuToggle.render(snapshot);
     }
@@ -342,9 +294,8 @@ class DriveSyncIndicator extends QuickSettings.SystemIndicator {
     destroy() {
         this._unsubscribe?.();
         this._unsubscribe = null;
-        this._settings.disconnectObject(this);
-        this._summary?.destroy();
-        this._summary = null;
+        this._card?.destroy();
+        this._card = null;
         this.quickSettingsItems.forEach(item => item.destroy());
         this.quickSettingsItems = [];
         super.destroy();
@@ -359,20 +310,18 @@ class DriveSyncButton extends PanelMenu.Button {
         this._iconDirectory = statusIconDirectory(directory);
         this._statusIcon = new St.Icon({style_class: 'system-status-icon'});
         this.add_child(this._statusIcon);
-        this._home = new PopupMenu.PopupMenuSection();
-        this._accountsMenu = new AccountsMenu(this.menu, this._iconDirectory, this._home);
+        this._accountsMenu = new AccountsMenu(this.menu, this._iconDirectory, {showHome: true});
         this._unsubscribe = provider.subscribe(snapshot => this._render(snapshot));
     }
 
     _render(snapshot) {
-        const gicon = new Gio.FileIcon({
-            file: this._iconDirectory.get_child(`${snapshot.panelIcon}.svg`),
-        });
-        this._statusIcon.gicon = gicon;
+        this._statusIcon.gicon = panelIcon(this._iconDirectory, snapshot);
         this.accessible_name = `DriveSync: ${snapshot.home.title}`;
-        this._home.removeAll();
-        this._home.addMenuItem(cardItem('DriveSync', snapshot.home, {gicon}));
         this._accountsMenu.render(snapshot);
+    }
+
+    get menus() {
+        return [this.menu];
     }
 
     destroy() {
@@ -388,7 +337,9 @@ export default class DriveSyncExtension extends Extension {
         this._settings = this.getSettings();
         this._settings.connectObject(
             'changed::icon-position', () => this._placeIcon(),
+            'changed::hover-summary', () => this._placeIcon(),
             'changed::download-island', () => this._syncIsland(),
+            'changed::deletion-prompts', () => this._syncIsland(),
             'changed::island-automatic', () => this._syncIsland(),
             'changed::island-style', () => this._syncIsland(), this);
         this._placeIcon();
@@ -402,33 +353,59 @@ export default class DriveSyncExtension extends Extension {
 
     _syncIsland() {
         this._removeIsland();
-        if (!this._settings.get_boolean('download-island'))
+        const downloads = this._settings.get_boolean('download-island');
+        const deletions = this._settings.get_boolean('deletion-prompts');
+        if (!downloads && !deletions)
             return;
         const island = new DownloadIsland({
             style: this._settings.get_string('island-style'),
             getIcon: () => this._indicator,
             // Each source ignores what the other one lists.
             onCancel: transfer => {
-                this._transfers.cancel(transfer);
+                this._transfers?.cancel(transfer);
                 this._demo?.cancel(transfer);
             },
-            onResize: () => this._indicator?.arrangeSummary?.(),
+            onAnswer: (id, trash, onDone) => {
+                if (this._demo?.answer(id))
+                    onDone(true);
+                else
+                    this._deletions?.answer(id, trash, onDone);
+            },
+            onOpen: openDriveSync,
+            onResize: () => this._indicator?.arrangeCard?.(),
         });
         this._island = island;
         let real = [];
         let simulated = [];
         const show = () => island.setDownloads([...real, ...simulated]);
-        this._transfers = new TransfersProvider({
-            automatic: this._settings.get_boolean('island-automatic'),
-            onChange: downloads => {
-                real = downloads;
-                show();
-            },
-        });
+        // What is turned off here stays with the notifications of DriveSync.
+        if (downloads) {
+            this._transfers = new TransfersProvider({
+                automatic: this._settings.get_boolean('island-automatic'),
+                onChange: list => {
+                    real = list;
+                    show();
+                },
+            });
+        }
+        let reviews = [];
+        let simulatedReviews = [];
+        const ask = () => island.setReviews([...reviews, ...simulatedReviews]);
+        if (deletions) {
+            this._deletions = new DeletionsProvider({
+                onChange: list => {
+                    reviews = list;
+                    ask();
+                },
+            });
+        }
         if (this._isDevel) {
-            this._demo = new DownloadDemo(downloads => {
-                simulated = downloads;
+            this._demo = new DownloadDemo(list => {
+                simulated = list;
                 show();
+            }, list => {
+                simulatedReviews = list;
+                ask();
             });
         }
     }
@@ -436,6 +413,8 @@ export default class DriveSyncExtension extends Extension {
     _removeIsland() {
         this._transfers?.dispose();
         this._transfers = null;
+        this._deletions?.dispose();
+        this._deletions = null;
         this._demo?.dispose();
         this._demo = null;
         this._island?.destroy();
@@ -443,7 +422,7 @@ export default class DriveSyncExtension extends Extension {
     }
 
     _addDemoActions(menu) {
-        menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem(_('Simulate Downloads')));
+        menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem(_('Simulate')));
         for (const [scenario, label] of [
             ['single', _('One File')],
             ['several', _('Several Files')],
@@ -454,6 +433,10 @@ export default class DriveSyncExtension extends Extension {
                 this._demo?.start(scenario);
             });
         }
+        menu.addAction(_('Deletion'), () => {
+            Main.panel.closeQuickSettings();
+            this._demo?.startDeletion();
+        });
     }
 
     _placeIcon() {
@@ -463,13 +446,15 @@ export default class DriveSyncExtension extends Extension {
             Main.panel.addToStatusArea(this.uuid, this._indicator);
         } else {
             const {quickSettings} = Main.panel.statusArea;
-            this._indicator = new DriveSyncIndicator(this._provider, this.dir,
-                this._settings, quickSettings.menu,
-                () => this._island?.heightBelowIcon ?? 0);
+            this._indicator = new DriveSyncIndicator(this._provider, this.dir, {
+                systemMenu: quickSettings.menu,
+                showCard: this._settings.get_boolean('hover-summary'),
+                getInset: () => this._island?.heightBelowIcon ?? 0,
+            });
             quickSettings.addExternalIndicator(this._indicator);
         }
         if (this._isDevel)
-            this._addDemoActions(this._indicator.menu ?? this._indicator.quickSettingsItems[0].menu);
+            this._indicator.menus.forEach(menu => this._addDemoActions(menu));
     }
 
     disable() {

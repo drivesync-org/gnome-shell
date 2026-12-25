@@ -30,10 +30,15 @@
       <summary>Include automatic synchronization</summary>
       <description>Whether the panel also shows files that DriveSync sends and receives by itself, besides the ones the user opens.</description>
     </key>
+    <key name="deletion-prompts" type="b">
+      <default>true</default>
+      <summary>Ask about deletions</summary>
+      <description>Whether a panel below the top bar asks about deletions that wait for the user, instead of a notification.</description>
+    </key>
     <key name="hover-summary" type="b">
       <default>true</default>
-      <summary>Show a summary on hover</summary>
-      <description>Whether resting the pointer on the icon shows the status of the accounts. Applies while the icon sits among GNOME's system indicators.</description>
+      <summary>Show the accounts on hover</summary>
+      <description>Whether resting the pointer on the icon opens the same accounts menu as the separate button. Applies while the icon sits among GNOME's system indicators.</description>
     </key>
   </schema>
 </schemalist>

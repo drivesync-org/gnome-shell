@@ -46,7 +46,7 @@ export default class DriveSyncPreferences extends ExtensionPreferences {
 
         const summaryGroup = new Adw.PreferencesGroup({title: _('Top Bar')});
         const summary = new Adw.SwitchRow({
-            title: _('Show Summary on Hover'),
+            title: _('Show Accounts on Hover'),
             subtitle: _('Rest the pointer on the icon to see the status of your accounts. Available when the icon is with the system icons'),
         });
         settings.bind('hover-summary', summary, 'active', Gio.SettingsBindFlags.DEFAULT);
@@ -61,13 +61,22 @@ export default class DriveSyncPreferences extends ExtensionPreferences {
             return false;
         });
 
-        const downloads = new Adw.PreferencesGroup({title: _('Downloads')});
+        const downloads = new Adw.PreferencesGroup({
+            title: _('Panel Below the Top Bar'),
+            description: _('DriveSync does not send a notification for what appears here'),
+        });
         const island = new Adw.SwitchRow({
-            title: _('Show Progress Below the Top Bar'),
+            title: _('Download Progress'),
             subtitle: _('A small panel appears while a file is being downloaded'),
         });
         settings.bind('download-island', island, 'active', Gio.SettingsBindFlags.DEFAULT);
         downloads.add(island);
+        const deletions = new Adw.SwitchRow({
+            title: _('Deletions Waiting for You'),
+            subtitle: _('Keep the files or move them to the trash without opening DriveSync. File names only appear while DriveSync shares synchronization details'),
+        });
+        settings.bind('deletion-prompts', deletions, 'active', Gio.SettingsBindFlags.DEFAULT);
+        downloads.add(deletions);
         const styles = addChoices(downloads, window, settings, 'island-style', [
             ['minimal', _('Minimal'),
                 _('Only the percentage; point at it to see the file and cancel')],
@@ -82,8 +91,15 @@ export default class DriveSyncPreferences extends ExtensionPreferences {
         });
         settings.bind('island-automatic', automatic, 'active', Gio.SettingsBindFlags.DEFAULT);
         downloads.add(automatic);
-        for (const row of [...styles, automatic])
-            settings.bind('download-island', row, 'sensitive', Gio.SettingsBindFlags.GET);
+        settings.bind('download-island', automatic, 'sensitive', Gio.SettingsBindFlags.GET);
+        // Both use the same panel.
+        const syncStyles = () => {
+            const shown = island.active || deletions.active;
+            styles.forEach(row => (row.sensitive = shown));
+        };
+        syncStyles();
+        island.connect('notify::active', syncStyles);
+        deletions.connect('notify::active', syncStyles);
 
         const page = new Adw.PreferencesPage();
         page.add(position);

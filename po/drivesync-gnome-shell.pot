@@ -63,7 +63,7 @@ msgid "Clicking opens a menu with your accounts"
 msgstr ""
 
 #: extension.js
-msgid "Simulate Downloads"
+msgid "Simulate"
 msgstr ""
 
 #: extension.js
@@ -79,19 +79,15 @@ msgid "Failure"
 msgstr ""
 
 #: prefs.js
-msgid "Downloads"
+msgid "Panel Below the Top Bar"
 msgstr ""
 
 #: prefs.js
-msgid "Show Progress Below the Top Bar"
+msgid "Download Progress"
 msgstr ""
 
 #: prefs.js
 msgid "A small panel appears while a file is being downloaded"
-msgstr ""
-
-#: downloads/island.js
-msgid "DriveSync downloads"
 msgstr ""
 
 #: downloads/island.js
@@ -167,19 +163,12 @@ msgstr ""
 msgid "The same as Compact, below the DriveSync icon"
 msgstr ""
 
-#: extension.js
-#, javascript-format
-msgid "%d more account"
-msgid_plural "%d more accounts"
-msgstr[0] ""
-msgstr[1] ""
-
 #: prefs.js
 msgid "Top Bar"
 msgstr ""
 
 #: prefs.js
-msgid "Show Summary on Hover"
+msgid "Show Accounts on Hover"
 msgstr ""
 
 #: prefs.js
@@ -188,6 +177,10 @@ msgstr ""
 
 #: downloads/island.js
 msgid "File"
+msgstr ""
+
+#: downloads/island.js
+msgid "Trying again shortly…"
 msgstr ""
 
 #: downloads/island.js
@@ -213,5 +206,62 @@ msgstr[1] ""
 #, javascript-format
 msgid "%d file synchronized"
 msgid_plural "%d files synchronized"
+msgstr[0] ""
+msgstr[1] ""
+
+#: prefs.js
+msgid "DriveSync does not send a notification for what appears here"
+msgstr ""
+
+#: prefs.js
+msgid "Deletions Waiting for You"
+msgstr ""
+
+#: prefs.js
+msgid "Keep the files or move them to the trash without opening DriveSync. File names only appear while DriveSync shares synchronization details"
+msgstr ""
+
+#: extension.js
+msgid "Deletion"
+msgstr ""
+
+#: downloads/island.js
+msgid "Deleted on this computer"
+msgstr ""
+
+#: downloads/island.js
+#, javascript-format
+msgid "Deleted in %s"
+msgstr ""
+
+#: downloads/island.js
+msgid "Decide later"
+msgstr ""
+
+#: downloads/island.js
+msgid "Move to Trash"
+msgstr ""
+
+#: downloads/island.js
+msgid "Review in DriveSync"
+msgstr ""
+
+#: downloads/island.js
+#, javascript-format
+msgid "Move %d item to the %s trash?"
+msgid_plural "Move %d items to the %s trash?"
+msgstr[0] ""
+msgstr[1] ""
+
+#: downloads/island.js
+#, javascript-format
+msgid "Move %d item to the trash of this computer?"
+msgid_plural "Move %d items to the trash of this computer?"
+msgstr[0] ""
+msgstr[1] ""
+
+#: downloads/island.js
+msgid "Keep"
+msgid_plural "Keep All"
 msgstr[0] ""
 msgstr[1] ""
