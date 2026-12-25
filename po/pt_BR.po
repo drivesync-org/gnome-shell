@@ -181,3 +181,33 @@ msgstr "Mostrar resumo ao passar o mouse"
 #: prefs.js
 msgid "Rest the pointer on the icon to see the status of your accounts. Available when the icon is with the system icons"
 msgstr "Deixe o ponteiro sobre o ícone para ver a situação das suas contas. Disponível com o ícone junto aos do sistema"
+
+#: downloads/island.js
+msgid "File"
+msgstr "Arquivo"
+
+#: downloads/island.js
+msgid "Uploading…"
+msgstr "Enviando…"
+
+#: prefs.js
+msgid "Include Automatic Synchronization"
+msgstr "Incluir a sincronização automática"
+
+#: prefs.js
+msgid "Also shows files that DriveSync sends and receives by itself. When off, only files you open appear"
+msgstr "Mostra também os arquivos que o DriveSync envia e recebe sozinho. Desligada, só aparecem os arquivos que você abre"
+
+#: downloads/island.js
+#, javascript-format
+msgid "Synchronizing %d file"
+msgid_plural "Synchronizing %d files"
+msgstr[0] "Sincronizando %d arquivo"
+msgstr[1] "Sincronizando %d arquivos"
+
+#: downloads/island.js
+#, javascript-format
+msgid "%d file synchronized"
+msgid_plural "%d files synchronized"
+msgstr[0] "%d arquivo sincronizado"
+msgstr[1] "%d arquivos sincronizados"

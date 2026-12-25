@@ -76,7 +76,13 @@ export default class DriveSyncPreferences extends ExtensionPreferences {
             ['icon', _('Next to the Icon'),
                 _('The same as Compact, below the DriveSync icon')],
         ]);
-        for (const row of styles)
+        const automatic = new Adw.SwitchRow({
+            title: _('Include Automatic Synchronization'),
+            subtitle: _('Also shows files that DriveSync sends and receives by itself. When off, only files you open appear'),
+        });
+        settings.bind('island-automatic', automatic, 'active', Gio.SettingsBindFlags.DEFAULT);
+        downloads.add(automatic);
+        for (const row of [...styles, automatic])
             settings.bind('download-island', row, 'sensitive', Gio.SettingsBindFlags.GET);
 
         const page = new Adw.PreferencesPage();

@@ -185,3 +185,33 @@ msgstr ""
 #: prefs.js
 msgid "Rest the pointer on the icon to see the status of your accounts. Available when the icon is with the system icons"
 msgstr ""
+
+#: downloads/island.js
+msgid "File"
+msgstr ""
+
+#: downloads/island.js
+msgid "Uploading…"
+msgstr ""
+
+#: prefs.js
+msgid "Include Automatic Synchronization"
+msgstr ""
+
+#: prefs.js
+msgid "Also shows files that DriveSync sends and receives by itself. When off, only files you open appear"
+msgstr ""
+
+#: downloads/island.js
+#, javascript-format
+msgid "Synchronizing %d file"
+msgid_plural "Synchronizing %d files"
+msgstr[0] ""
+msgstr[1] ""
+
+#: downloads/island.js
+#, javascript-format
+msgid "%d file synchronized"
+msgid_plural "%d files synchronized"
+msgstr[0] ""
+msgstr[1] ""

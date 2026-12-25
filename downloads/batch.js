@@ -6,7 +6,9 @@ export const STATE = Object.freeze({RUNNING: 'running', DONE: 'done', FAILED: 'f
 export const SHOW_AFTER = 1500;
 export const DONE_FOR = 1800;
 
-// Downloads are {id, name, state, received, total}; total is null when unknown.
+// Downloads are {id, transfer, name, upload, cancellable, state, received, total}.
+// total is null when unknown and name is null when the user does not share it.
+// upload marks a file on its way to the cloud.
 // Files that finish stay in the batch until all of them do, so that the overall
 // progress never goes back because one of them ended.
 export class DownloadBatch {
@@ -29,14 +31,20 @@ export class DownloadBatch {
         }
         for (const download of downloads) {
             const old = this._entries.get(download.id);
-            if (this._dismissed.has(download.id))
+            if (download.state !== STATE.FAILED)
+                this._dismissed.delete(download.id);
+            else if (this._dismissed.has(download.id))
                 continue;
             if (download.state === STATE.DONE && !old?.shown) {
                 this._entries.delete(download.id);
                 continue;
             }
+            // A result carries no measurement of its own.
+            const total = download.total ?? old?.total ?? null;
             this._entries.set(download.id, {
                 ...download,
+                total,
+                received: download.state === STATE.DONE ? total : download.received,
                 since: old?.since ?? now,
                 shown: old?.shown ?? false,
                 endedAt: download.state === STATE.RUNNING ? null : old?.endedAt ?? now,

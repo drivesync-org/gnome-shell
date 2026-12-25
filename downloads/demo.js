@@ -26,8 +26,9 @@ export class DownloadDemo {
 
     start(scenario) {
         for (const {name, size, seconds, failAt = null} of SCENARIOS[scenario]) {
+            const id = `demo-${++this._sequence}`;
             this._downloads.push({
-                id: `demo-${++this._sequence}`, name, state: STATE.RUNNING,
+                id, transfer: id, name, upload: false, cancellable: true, state: STATE.RUNNING,
                 received: 0, total: size, step: size * TICK / (seconds * 1000), failAt,
             });
         }

@@ -13,6 +13,7 @@ const PROGRESS_TIME = 200;
 const EAR_SIZE = 14;
 const MAX_ROWS = 5;
 
+const UPLOAD_ICON = 'send-to-symbolic';
 const ICONS = {
     [STATE.RUNNING]: 'folder-download-symbolic',
     [STATE.DONE]: 'object-select-symbolic',
@@ -125,8 +126,8 @@ class DriveSyncIslandRow extends St.BoxLayout {
     }
 
     // button: {icon, label, action} or null. expanded: null when there is no list.
-    render({state, title, subtitle = '', status = '', value = null, button = null, expanded = null}) {
-        this._icon.icon_name = ICONS[state];
+    render({icon, state, title, subtitle = '', status = '', value = null, button = null, expanded = null}) {
+        this._icon.icon_name = icon;
         setState(this, state);
         this._title.text = title;
         this._subtitle.text = subtitle;
@@ -164,7 +165,7 @@ class DriveSyncIslandRow extends St.BoxLayout {
 
 // A panel that slides out from below the top bar while downloads are running.
 // The source owns the downloads: it calls setDownloads() with the current list and
-// receives cancellation requests through onCancel(id). getIcon() returns the panel
+// receives cancellation requests through onCancel(transfer). getIcon() returns the panel
 // icon that STYLE.ICON places the island under.
 export class DownloadIsland {
     constructor({style, getIcon, onCancel, onResize}) {
@@ -328,7 +329,7 @@ export class DownloadIsland {
         this._headerButton.reactive = several;
         const header = several ? this._summary(rows) : this._describe(rows[0]);
         this._header.render(header);
-        this._pillIcon.icon_name = ICONS[header.state];
+        this._pillIcon.icon_name = header.icon;
         this._pillStatus.text = header.status ?? '';
         this._pillStatus.visible = this._pillStatus.text !== '';
         setState(this._pill, header.state);
@@ -365,51 +366,63 @@ export class DownloadIsland {
     }
 
     // Failures in the list are dismissed together, through the header.
-    _describe({id, name, state, received, total}, listed = false) {
+    _describe({transfer, name, upload, cancellable, state, received, total}, listed = false) {
+        const icon = upload && state === STATE.RUNNING ? UPLOAD_ICON : ICONS[state];
+        const title = name ?? _('File');
         if (state === STATE.FAILED) {
             return {
-                state, title: name, subtitle: _('Could not download'),
+                icon, state, title, subtitle: _('Could not download'),
                 button: listed ? null : this._closeButton(),
             };
         }
         if (state === STATE.DONE)
-            return {state, title: name, status: _('Done'), value: 1};
+            return {icon, state, title, status: _('Done'), value: 1};
         const value = fraction([{state, received, total}]);
         return {
-            state, title: name, value,
-            subtitle: value === null ? _('Downloading…') : '',
+            icon, state, title, value,
+            // Without a name or a percentage, tells what the row is about.
+            subtitle: value === null || name === null
+                ? upload ? _('Uploading…') : _('Downloading…')
+                : '',
             status: percent(value),
-            button: {
+            button: cancellable ? {
                 icon: 'window-close-symbolic',
-                label: _('Cancel download of %s').format(name),
-                action: () => this._onCancel(id),
-            },
+                label: _('Cancel download of %s').format(title),
+                action: () => this._onCancel(transfer),
+            } : null,
         };
     }
 
     _summary(rows) {
         const count = state => rows.filter(row => row.state === state).length;
+        const uploads = rows.some(({upload}) => upload);
         const expanded = this._expanded;
         const running = count(STATE.RUNNING);
         if (running > 0) {
             const value = fraction(rows);
             return {
+                icon: uploads ? 'view-refresh-symbolic' : ICONS[STATE.RUNNING],
                 state: STATE.RUNNING, value, expanded, status: percent(value),
-                title: ngettext('Downloading %d file', 'Downloading %d files', running)
+                title: (uploads
+                    ? ngettext('Synchronizing %d file', 'Synchronizing %d files', running)
+                    : ngettext('Downloading %d file', 'Downloading %d files', running))
                     .format(running),
             };
         }
         const failed = count(STATE.FAILED);
         if (failed > 0) {
             return {
-                state: STATE.FAILED, expanded, button: this._closeButton(),
+                icon: ICONS[STATE.FAILED], state: STATE.FAILED, expanded, button: this._closeButton(),
                 title: ngettext('Could not download %d file',
                     'Could not download %d files', failed).format(failed),
             };
         }
         return {
+            icon: ICONS[STATE.DONE],
             state: STATE.DONE, value: 1, expanded, status: _('Done'),
-            title: ngettext('%d file downloaded', '%d files downloaded', rows.length)
+            title: (uploads
+                ? ngettext('%d file synchronized', '%d files synchronized', rows.length)
+                : ngettext('%d file downloaded', '%d files downloaded', rows.length))
                 .format(rows.length),
         };
     }

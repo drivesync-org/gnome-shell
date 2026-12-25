@@ -77,10 +77,10 @@ This option is not available in version 0.1.1 or earlier.
 ## Download progress
 
 > [!NOTE]
-> Under development and not in any release yet. DriveSync does not send its downloads to
-> the extension so far; the recordings below use simulated ones.
+> Not in any release yet. It needs a version of DriveSync that sends its downloads to the
+> extension, which is also not released.
 
-When a file takes more than a moment to download, a small panel slides out of the top bar
+When a file you open takes more than a moment to download, a small panel slides out of the top bar
 and leaves by itself when it finishes. It gives way to notifications, the calendar and
 full-screen windows. In the extension's settings you can turn it off or pick a style:
 
@@ -97,6 +97,11 @@ full-screen windows. In the extension's settings you can turn it off or pick a s
   failed download stays until you close it, as shown here.
 
   <img src="docs/downloads-icon.gif" alt="A panel below the DriveSync icon showing a download that fails and is then closed" width="600">
+
+You can also turn on **Include Automatic Synchronization** to see the files that DriveSync
+sends and receives by itself. These cannot be cancelled there.
+
+File names only appear while **Share Synchronization Details** is on in DriveSync's settings.
 
 ## Update
 

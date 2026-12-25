@@ -10,6 +10,7 @@ import * as QuickSettings from 'resource:///org/gnome/shell/ui/quickSettings.js'
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {Extension, gettext as _, ngettext} from 'resource:///org/gnome/shell/extensions/extension.js';
 import {DbusProvider} from './provider/dbusProvider.js';
+import {TransfersProvider} from './provider/transfers.js';
 import {AVAILABILITY} from './provider/snapshot.js';
 import {DownloadIsland} from './downloads/island.js';
 import {DownloadDemo} from './downloads/demo.js';
@@ -388,31 +389,53 @@ export default class DriveSyncExtension extends Extension {
         this._settings.connectObject(
             'changed::icon-position', () => this._placeIcon(),
             'changed::download-island', () => this._syncIsland(),
+            'changed::island-automatic', () => this._syncIsland(),
             'changed::island-style', () => this._syncIsland(), this);
         this._placeIcon();
         this._syncIsland();
     }
 
-    // Prototype: DriveSync does not send downloads to the island yet, so only the
-    // Devel extension creates it, with simulated ones.
-    get _simulated() {
+    // The Devel extension also offers simulated downloads.
+    get _isDevel() {
         return this.uuid.startsWith('drivesync-devel@');
     }
 
     _syncIsland() {
         this._removeIsland();
-        if (!this._simulated || !this._settings.get_boolean('download-island'))
+        if (!this._settings.get_boolean('download-island'))
             return;
-        this._island = new DownloadIsland({
+        const island = new DownloadIsland({
             style: this._settings.get_string('island-style'),
             getIcon: () => this._indicator,
-            onCancel: id => this._demo.cancel(id),
+            // Each source ignores what the other one lists.
+            onCancel: transfer => {
+                this._transfers.cancel(transfer);
+                this._demo?.cancel(transfer);
+            },
             onResize: () => this._indicator?.arrangeSummary?.(),
         });
-        this._demo = new DownloadDemo(downloads => this._island.setDownloads(downloads));
+        this._island = island;
+        let real = [];
+        let simulated = [];
+        const show = () => island.setDownloads([...real, ...simulated]);
+        this._transfers = new TransfersProvider({
+            automatic: this._settings.get_boolean('island-automatic'),
+            onChange: downloads => {
+                real = downloads;
+                show();
+            },
+        });
+        if (this._isDevel) {
+            this._demo = new DownloadDemo(downloads => {
+                simulated = downloads;
+                show();
+            });
+        }
     }
 
     _removeIsland() {
+        this._transfers?.dispose();
+        this._transfers = null;
         this._demo?.dispose();
         this._demo = null;
         this._island?.destroy();
@@ -445,7 +468,7 @@ export default class DriveSyncExtension extends Extension {
                 () => this._island?.heightBelowIcon ?? 0);
             quickSettings.addExternalIndicator(this._indicator);
         }
-        if (this._simulated)
+        if (this._isDevel)
             this._addDemoActions(this._indicator.menu ?? this._indicator.quickSettingsItems[0].menu);
     }
 

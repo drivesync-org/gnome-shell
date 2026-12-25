@@ -25,6 +25,11 @@
       <summary>Download progress style</summary>
       <description>Whether the panel shows only the percentage until the pointer is over it, always shows the details, or shows them below the DriveSync icon.</description>
     </key>
+    <key name="island-automatic" type="b">
+      <default>false</default>
+      <summary>Include automatic synchronization</summary>
+      <description>Whether the panel also shows files that DriveSync sends and receives by itself, besides the ones the user opens.</description>
+    </key>
     <key name="hover-summary" type="b">
       <default>true</default>
       <summary>Show a summary on hover</summary>
