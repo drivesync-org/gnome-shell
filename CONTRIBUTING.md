@@ -29,6 +29,7 @@ journalctl --user -b | grep -iE 'gnome-shell|drivesync'
 - `prefs.js` and `schemas/`: extension preferences. Run `make schemas` after changing the schema.
 - `provider/dbusProvider.js`: read-only session bus subscription to the status cards.
 - `provider/snapshot.js`: snapshot validation and local unavailable/incompatible fallbacks.
+- `provider/icons.js`: artwork of the providers and of DriveSync.
 - `provider/surface.js`: follows a list published by DriveSync and declares that it is shown
   here, which silences the notifications about it.
 - `provider/transfers.js`: the file transfers and their cancellation.
@@ -37,6 +38,8 @@ journalctl --user -b | grep -iE 'gnome-shell|drivesync'
 - `downloads/batch.js`: which downloads are displayed and for how long, without Shell dependencies.
 - `downloads/reviewQueue.js`: which deletion is asked next and whether it can be answered
   here, without Shell dependencies.
+- `downloads/row.js`: one subject of the panel, with its icons and basic information.
+- `downloads/reviewCard.js`: the question about a set of deletions.
 - `downloads/island.js`: panel below the top bar with the downloads and the deletions.
 - `downloads/demo.js`: simulated downloads and deletions, offered only by the Devel extension.
 - `stylesheet.css`: menu and download panel styling.

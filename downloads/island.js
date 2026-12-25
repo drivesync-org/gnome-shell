@@ -1,24 +1,23 @@
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
-import Pango from 'gi://Pango';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import {BarLevel} from 'resource:///org/gnome/shell/ui/barLevel.js';
 import {gettext as _, ngettext} from 'resource:///org/gnome/shell/extensions/extension.js';
 import {DownloadBatch, STATE, fraction} from './batch.js';
-import {ReviewQueue, isAnswerable} from './reviewQueue.js';
+import {ReviewCard} from './reviewCard.js';
+import {ReviewQueue} from './reviewQueue.js';
+import {Row, SLIDE_TIME, setState} from './row.js';
 
-const SLIDE_TIME = 300;
-const PROGRESS_TIME = 200;
 const EAR_SIZE = 14;
 // How far the island goes under the top bar. With fractional scaling the edge of the bar
 // can end inside a pixel, and touching edges would let the desktop show between them.
 const OVERLAP = 1;
 const MAX_ROWS = 5;
-// A click meant for whatever was in this place must not answer a question that has
-// just appeared.
-const ANSWER_AFTER = 1000;
+// The caption stays while the pointer goes from one icon to the next.
+const CAPTION_LINGER = 150;
+// The least opacity, of 255, that keeps the text readable over any window.
+const READABLE_ALPHA = 128;
 const APP_ID = 'com.rtosta.DriveSync';
 
 const UPLOAD_ICON = 'send-to-symbolic';
@@ -34,15 +33,6 @@ export const STYLE = Object.freeze({
     COMPACT: 'compact', // always shows the details
     ICON: 'icon', // the details, below the DriveSync icon instead of the center
 });
-
-function setState(actor, state) {
-    for (const key of Object.values(STATE)) {
-        if (key === state)
-            actor.add_style_pseudo_class(key);
-        else
-            actor.remove_style_pseudo_class(key);
-    }
-}
 
 const now = () => GLib.get_monotonic_time() / 1000;
 
@@ -85,252 +75,17 @@ class DriveSyncIslandEar extends St.DrawingArea {
     }
 });
 
-// One line of the island: icon, name, percentage, an optional button and a bar. What
-// stops a download is always written: next to the name in a list, below the bar otherwise.
-const Row = GObject.registerClass(
-class DriveSyncIslandRow extends St.BoxLayout {
-    _init({listed = false} = {}) {
-        super._init({
-            style_class: 'drivesync-island-row',
-            orientation: Clutter.Orientation.VERTICAL,
-            x_expand: true,
-        });
-        const line = new St.BoxLayout({style_class: 'drivesync-island-line', x_expand: true});
-        this._icon = new St.Icon({
-            style_class: 'drivesync-island-icon',
-            y_align: Clutter.ActorAlign.CENTER,
-        });
-        const labels = new St.BoxLayout({
-            orientation: Clutter.Orientation.VERTICAL,
-            x_expand: true,
-            y_align: Clutter.ActorAlign.CENTER,
-        });
-        this._title = new St.Label({style_class: 'drivesync-island-title'});
-        // Keeps the extension of long file names readable.
-        this._title.clutter_text.ellipsize = Pango.EllipsizeMode.MIDDLE;
-        this._subtitle = new St.Label({style_class: 'drivesync-island-subtitle'});
-        this._subtitle.clutter_text.line_wrap = true;
-        this._subtitle.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
-        labels.add_child(this._title);
-        labels.add_child(this._subtitle);
-        this._status = new St.Label({
-            style_class: 'drivesync-island-status',
-            y_align: Clutter.ActorAlign.CENTER,
-        });
-        this._button = new St.Button({
-            style_class: 'icon-button flat drivesync-island-button',
-            can_focus: true,
-            y_align: Clutter.ActorAlign.CENTER,
-        });
-        this._button.connect('clicked', () => this._action?.());
-        this._cancel = new St.Button({
-            style_class: 'button drivesync-island-cancel',
-            label: listed ? _('Cancel') : _('Cancel Download'),
-            can_focus: true,
-            visible: false,
-            x_expand: !listed,
-            y_align: Clutter.ActorAlign.CENTER,
-        });
-        this._cancel.connect('clicked', () => this._onCancel?.());
-        this._arrow = new St.Icon({
-            style_class: 'drivesync-island-icon',
-            icon_name: 'pan-down-symbolic',
-            y_align: Clutter.ActorAlign.CENTER,
-        });
-        this._arrow.set_pivot_point(0.5, 0.5);
-        this._bar = new BarLevel({style_class: 'drivesync-island-bar', x_expand: true});
-        [this._icon, labels, this._status, this._arrow, this._button]
-            .forEach(child => line.add_child(child));
-        this.add_child(line);
-        this.add_child(this._bar);
-        (listed ? line : this).add_child(this._cancel);
-    }
-
-    get cancelVisible() {
-        return this._cancel.visible;
-    }
-
-    set cancelVisible(visible) {
-        this._cancel.visible = visible;
-    }
-
-    // For a title that is a sentence instead of the name of a file.
-    wrapTitle() {
-        this._title.clutter_text.line_wrap = true;
-        this._title.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
-    }
-
-    // button: {icon, label, action} or null. cancel: {label, action} or null.
-    // expanded: null when there is no list.
-    render({
-        icon, state, title, subtitle = '', status = '', value = null, button = null,
-        cancel = null, expanded = null,
-    }) {
-        this._icon.icon_name = icon;
-        setState(this, state);
-        this._title.text = title;
-        this._subtitle.text = subtitle;
-        this._subtitle.visible = subtitle !== '';
-        this._status.text = status;
-        this._status.visible = status !== '';
-
-        this._action = button?.action ?? null;
-        this._button.visible = button !== null;
-        if (button) {
-            this._button.icon_name = button.icon;
-            this._button.accessible_name = button.label;
-        }
-        this._onCancel = cancel?.action ?? null;
-        this._cancel.accessible_name = cancel?.label ?? '';
-
-        this._arrow.visible = expanded !== null;
-        this._arrow.ease({
-            rotation_angle_z: expanded ? 180 : 0,
-            duration: SLIDE_TIME,
-            mode: Clutter.AnimationMode.EASE_OUT_QUAD,
-        });
-
-        this._bar.visible = value !== null;
-        if (value !== null) {
-            // A reused row can start over; only forward motion is animated.
-            if (value < this._bar.value)
-                this._bar.value = value;
-            else
-                this._bar.ease_property('value', value, {
-                    duration: PROGRESS_TIME,
-                    mode: Clutter.AnimationMode.LINEAR,
-                });
-        }
-    }
-});
-
-// Asks about one set of deletions. Nothing is answered by closing it or by waiting.
-const ReviewCard = GObject.registerClass(
-class DriveSyncIslandReview extends St.BoxLayout {
-    _init({onAnswer, onLater, onOpen}) {
-        super._init({
-            style_class: 'drivesync-island-details drivesync-island-review',
-            orientation: Clutter.Orientation.VERTICAL,
-        });
-        this._onAnswer = onAnswer;
-        this._onLater = onLater;
-        this._onOpen = onOpen;
-        this._timer = 0;
-        this._answers = [];
-        this.review = null;
-        this.connect('destroy', () => this._stopTimer());
-    }
-
-    // The same question can gain or lose its names while it is on screen.
-    asks(review) {
-        return JSON.stringify(this.review) === JSON.stringify(review);
-    }
-
-    render(review) {
-        this.review = review;
-        this._answers = [];
-        this.destroy_all_children();
-        const {id, count, items, remote, provider, account} = review;
-        const header = new Row();
-        header.render({
-            icon: 'user-trash-symbolic',
-            title: remote
-                ? ngettext('Move %d item to the %s trash?', 'Move %d items to the %s trash?', count)
-                    .format(count, provider)
-                : ngettext('Move %d item to the trash of this computer?',
-                    'Move %d items to the trash of this computer?', count).format(count),
-            subtitle: [
-                remote ? _('Deleted on this computer') : _('Deleted in %s').format(provider),
-                account,
-            ].filter(Boolean).join(' · '),
-            button: {
-                icon: 'window-close-symbolic',
-                label: _('Decide later'),
-                action: () => this._onLater(id),
-            },
-        });
-        header.wrapTitle();
-        this.add_child(header);
-
-        const buttons = new St.BoxLayout({
-            style_class: 'drivesync-island-buttons', x_expand: true,
-        });
-        if (isAnswerable(review)) {
-            for (const {name, folder} of items)
-                this.add_child(itemLine(name, folder));
-            buttons.add_child(this._button(ngettext('Keep', 'Keep All', count),
-                () => this._onAnswer(id, false)));
-            buttons.add_child(this._button(_('Move to Trash'),
-                () => this._onAnswer(id, true), 'drivesync-island-destructive'));
-        } else {
-            buttons.add_child(this._button(_('Review in DriveSync'), () => this._onOpen(id)));
-        }
-        this.add_child(buttons);
-        this.arm();
-    }
-
-    _button(label, action, style = '') {
-        const button = new St.Button({
-            style_class: `button drivesync-island-answer ${style}`,
-            label, can_focus: true, x_expand: true,
-        });
-        button.connect('clicked', action);
-        this._answers.push(button);
-        return button;
-    }
-
-    // Accepts answers only after the question was on screen for a moment.
-    arm() {
-        this.disarm();
-        this._timer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, ANSWER_AFTER, () => {
-            this._timer = 0;
-            this._setReactive(true);
-            return GLib.SOURCE_REMOVE;
-        });
-    }
-
-    disarm() {
-        this._stopTimer();
-        this._setReactive(false);
-    }
-
-    _setReactive(reactive) {
-        for (const button of this._answers) {
-            button.reactive = reactive;
-            button.opacity = reactive ? 255 : 128;
-        }
-    }
-
-    _stopTimer() {
-        if (this._timer)
-            GLib.source_remove(this._timer);
-        this._timer = 0;
-    }
-});
-
-function itemLine(name, folder) {
-    const line = new St.BoxLayout({style_class: 'drivesync-island-item'});
-    line.add_child(new St.Icon({
-        style_class: 'drivesync-island-icon',
-        icon_name: folder ? 'folder-symbolic' : 'text-x-generic-symbolic',
-        y_align: Clutter.ActorAlign.CENTER,
-    }));
-    const label = new St.Label({
-        text: name, x_expand: true, y_align: Clutter.ActorAlign.CENTER,
-    });
-    label.clutter_text.ellipsize = Pango.EllipsizeMode.MIDDLE;
-    line.add_child(label);
-    return line;
-}
-
 // A panel that slides out from below the top bar while downloads are running or
 // deletions wait for an answer.
 // The source owns both: it calls setDownloads() and setReviews() with the current lists,
 // receives cancellation requests through onCancel(transfer) and answers through
 // onAnswer(id, trash, onDone), and opens DriveSync for onOpen(). getIcon() returns the panel
-// icon that STYLE.ICON places the island under.
+// icon that STYLE.ICON places the island under. appIcon represents DriveSync, and
+// iconDirectory has the artwork of the providers.
 export class DownloadIsland {
-    constructor({style, getIcon, onCancel, onAnswer, onOpen, onResize}) {
+    constructor({
+        style, getIcon, appIcon, iconDirectory, onCancel, onAnswer, onOpen, onResize,
+    }) {
         this._style = style;
         this._getIcon = getIcon;
         this._onCancel = onCancel;
@@ -340,7 +95,15 @@ export class DownloadIsland {
         this._rows = new Map();
         this._expanded = false;
         this._timer = 0;
+        this._captionTimer = 0;
         this._open = false;
+        this._host = {
+            openIcon: appIcon,
+            iconDirectory,
+            onOpen,
+            caption: text => this._explain(text),
+            resize: change => this._resize(change),
+        };
 
         // The Shell controls the visibility of this actor in full screen, so the
         // island hides and shows its child instead.
@@ -380,15 +143,7 @@ export class DownloadIsland {
         this._pill.add_child(this._pillIcon);
         this._pill.add_child(this._pillStatus);
 
-        this._header = new Row();
-        this._headerButton = new St.Button({
-            style_class: 'drivesync-island-header',
-            child: this._header,
-            x_expand: true,
-        });
-        this._headerButton.connect('clicked', () => {
-            this._setExpanded(!this._expanded);
-        });
+        this._header = new Row(this._host);
         this._list = new St.BoxLayout({
             style_class: 'drivesync-island-list',
             orientation: Clutter.Orientation.VERTICAL,
@@ -400,11 +155,11 @@ export class DownloadIsland {
             style_class: 'drivesync-island-details',
             orientation: Clutter.Orientation.VERTICAL,
         });
-        this._details.add_child(this._headerButton);
+        this._details.add_child(this._header);
         this._details.add_child(this._list);
         this._body.add_child(this._pill);
         this._body.add_child(this._details);
-        this._card = new ReviewCard({
+        this._card = new ReviewCard(this._host, {
             onAnswer: (id, trash) => this._answer(id, trash),
             onLater: id => this._settle(id),
             onOpen: id => {
@@ -413,6 +168,13 @@ export class DownloadIsland {
             },
         });
         this._body.add_child(this._card);
+        // At the end, so that nothing moves under the pointer when it appears.
+        this._caption = new St.Label({
+            style_class: 'drivesync-island-caption',
+            x_align: Clutter.ActorAlign.CENTER,
+            visible: false,
+        });
+        this._body.add_child(this._caption);
         this._pill.visible = false;
         this._details.visible = false;
         this._card.visible = false;
@@ -426,6 +188,8 @@ export class DownloadIsland {
         Main.layoutManager.connectObject('monitors-changed', () => this._place(), this);
         Main.layoutManager.panelBox.connectObject('notify::allocation', () => this._place(), this);
         Main.panel.connectObject('style-changed', () => this._matchPanel(), this);
+        St.ThemeContext.get_for_stage(global.stage)
+            .connectObject('changed', () => this._matchPanel(), this);
         // Whatever the Shell opens in the same place comes first.
         const {dateMenu, quickSettings} = Main.panel.statusArea;
         this._menu = (style === STYLE.ICON ? quickSettings : dateMenu)?.menu;
@@ -487,15 +251,25 @@ export class DownloadIsland {
             monitor.x + Math.round(x), Math.floor(panelBox.y + panelBox.height) - OVERLAP);
     }
 
+    // The island continues the top bar with its color and transparency. A bar that is too
+    // transparent to read on, as with blur extensions, gives way to the menus of the theme.
     _matchPanel() {
-        const background = Main.panel.get_theme_node().get_background_color();
-        // Text needs a solid background even when a theme makes the bar transparent.
-        background.alpha = 255;
-        const reference = Main.panel.statusArea.dateMenu ?? Main.panel;
-        const foreground = reference.get_theme_node().get_foreground_color();
-        this._body.style =
-            `background-color: ${css(background)}; color: ${css(foreground)};`;
+        const {dateMenu} = Main.panel.statusArea;
+        const panel = Main.panel.get_theme_node();
+        const menu = dateMenu?.menu.box.get_theme_node();
+        const own = !menu || panel.get_background_color().alpha >= READABLE_ALPHA;
+        const background = (own ? panel : menu).get_background_color();
+        const foreground = (own ? dateMenu?.get_theme_node() ?? panel : menu).get_foreground_color();
+        background.alpha = Math.max(background.alpha, READABLE_ALPHA);
+        const color = css(background);
+        this._body.style = `background-color: ${color}; color: ${css(foreground)};`;
         this._ears.forEach(ear => ear.setColor(background));
+        this._card.setBackground(color);
+        const {red, green, blue} = background;
+        if (0.299 * red + 0.587 * green + 0.114 * blue > 128)
+            this._body.add_style_class_name('drivesync-island-light');
+        else
+            this._body.remove_style_class_name('drivesync-island-light');
     }
 
     _refresh() {
@@ -522,22 +296,18 @@ export class DownloadIsland {
 
     _render(rows, review) {
         const header = rows.length > 0 ? this._renderDownloads(rows) : null;
-        // A question and the file of a failure are never reduced to the pill.
-        const small = this._style === STYLE.MINIMAL && !this._body.hover &&
-            review === null && header.state !== STATE.FAILED;
+        // A question and the file of a failure are never reduced to the pill, and the end of
+        // everything is only a sign.
+        const small = review === null && (header.state === STATE.DONE ||
+            this._style === STYLE.MINIMAL && !this._body.hover && header.state !== STATE.FAILED);
         const details = header !== null && !small;
-        // Shown on demand, so that a click meant for hiding the island cannot reach it.
-        const cancel = details && (header.cancel ?? null) !== null &&
-            (this._body.hover || this._expanded);
         const asked = review === null || this._card.asks(review);
         if (this._pill.visible === small && this._details.visible === details &&
-            this._header.cancelVisible === cancel &&
             this._card.visible === (review !== null) && asked)
             return;
         this._resize(() => {
             this._pill.visible = small;
             this._details.visible = details;
-            this._header.cancelVisible = cancel;
             this._card.visible = review !== null;
             if (!asked)
                 this._card.render(review);
@@ -554,13 +324,12 @@ export class DownloadIsland {
             this._setExpanded(false);
         }
         const header = several ? this._summary(rows) : this._describe(rows[0]);
-        header.button ??= header.state === STATE.RUNNING ? this._hideButton(_('Hide')) : null;
-        this._headerButton.reactive = several || (header.cancel ?? null) !== null;
         this._header.render(header);
         this._pillIcon.icon_name = header.icon;
         this._pillStatus.text = header.status ?? '';
         this._pillStatus.visible = this._pillStatus.text !== '';
         setState(this._pill, header.state);
+        this._pill.accessible_name = header.title;
 
         const listed = several ? rows.slice(0, MAX_ROWS) : [];
         for (const [id, row] of this._rows) {
@@ -572,13 +341,12 @@ export class DownloadIsland {
         for (const entry of listed) {
             let row = this._rows.get(entry.id);
             if (!row) {
-                row = new Row({listed: true});
+                row = new Row(this._host);
                 this._rows.set(entry.id, row);
                 this._list.insert_child_below(row, this._more);
             }
-            const described = this._describe(entry);
-            row.render({...described, button: null});
-            row.cancelVisible = (described.cancel ?? null) !== null;
+            const {hide, ...buttons} = this._describe(entry).buttons;
+            row.render({...this._describe(entry), buttons});
         }
         const hidden = several ? rows.length - listed.length : 0;
         this._more.visible = hidden > 0;
@@ -588,79 +356,100 @@ export class DownloadIsland {
 
     _describe(entry) {
         const {id, transfer, name, message, upload, cancellable, state, retrying, received, total} = entry;
-        const icon = retrying ? 'view-refresh-symbolic'
-            : upload && state === STATE.RUNNING ? UPLOAD_ICON : ICONS[state];
         const title = name ?? _('File');
+        const hide = this._hideAction();
         if (state === STATE.FAILED) {
             return {
-                icon, state, title, subtitle: message ?? _('Could not download'),
-                button: this._hideButton(_('Close')),
+                id, icon: ICONS[state], state, title,
+                info: [message ?? _('Could not download')], buttons: {hide},
             };
         }
         if (state === STATE.DONE)
-            return {icon, state, title, status: _('Done'), value: 1};
-        const value = fraction([{state, received, total}]);
+            return {id, icon: ICONS[state], state, title, value: 1, info: [], buttons: {}};
+        const value = fraction([entry]);
         return {
-            icon, state, title, value,
-            // Without a name or a percentage, tells what the row is about.
-            subtitle: retrying ? _('Trying again shortly…') : value === null || name === null
-                ? upload ? _('Uploading…') : _('Downloading…')
-                : '',
+            id, title, value,
+            icon: retrying ? 'view-refresh-symbolic' : upload ? UPLOAD_ICON : ICONS[state],
+            state: retrying ? 'retrying' : state,
             status: percent(value),
-            cancel: cancellable ? {
-                label: _('Cancel download of %s').format(title),
-                action: () => {
-                    this._batch.giveUp(id);
-                    this._onCancel(transfer);
-                },
-            } : null,
+            info: [
+                retrying ? _('Trying again shortly…') : upload ? _('Uploading…') : _('Downloading…'),
+                total ? _('%s of %s').format(GLib.format_size(received), GLib.format_size(total)) : '',
+            ],
+            buttons: {
+                ...cancellable ? {
+                    cancel: {
+                        label: _('Cancel Download'),
+                        action: () => {
+                            this._batch.giveUp(id);
+                            this._onCancel(transfer);
+                        },
+                    },
+                } : {},
+                hide,
+            },
         };
     }
 
+    // Several files: how many, and the list on demand.
     _summary(rows) {
-        const count = state => rows.filter(row => row.state === state).length;
-        const uploads = rows.some(({upload}) => upload);
+        const listed = state => rows.filter(row => row.state === state);
+        const files = count => ngettext('%d file', '%d files', count).format(count);
         const expanded = this._expanded;
-        const running = count(STATE.RUNNING);
-        if (running > 0) {
+        const buttons = {
+            expand: {
+                label: expanded ? _('Hide Files') : _('Show Files'),
+                action: () => this._setExpanded(!this._expanded),
+            },
+            hide: this._hideAction(),
+        };
+        const running = listed(STATE.RUNNING);
+        if (running.length > 0) {
             const value = fraction(rows);
+            const uploads = rows.some(({upload}) => upload);
+            const retrying = running.every(row => row.retrying);
             return {
-                icon: uploads ? 'view-refresh-symbolic' : ICONS[STATE.RUNNING],
-                state: STATE.RUNNING, value, expanded, status: percent(value),
-                title: (uploads
-                    ? ngettext('Synchronizing %d file', 'Synchronizing %d files', running)
-                    : ngettext('Downloading %d file', 'Downloading %d files', running))
-                    .format(running),
+                icon: retrying || uploads ? 'view-refresh-symbolic' : ICONS[STATE.RUNNING],
+                state: retrying ? 'retrying' : STATE.RUNNING,
+                title: files(running.length), value, status: percent(value), expanded, buttons,
             };
         }
-        const failed = count(STATE.FAILED);
-        if (failed > 0) {
-            return {
-                icon: ICONS[STATE.FAILED], state: STATE.FAILED, expanded,
-                button: this._hideButton(_('Close')),
-                title: ngettext('Could not download %d file',
-                    'Could not download %d files', failed).format(failed),
-            };
-        }
+        const failed = listed(STATE.FAILED).length;
+        const state = failed > 0 ? STATE.FAILED : STATE.DONE;
         return {
-            icon: ICONS[STATE.DONE],
-            state: STATE.DONE, value: 1, expanded, status: _('Done'),
-            title: (uploads
-                ? ngettext('%d file synchronized', '%d files synchronized', rows.length)
-                : ngettext('%d file downloaded', '%d files downloaded', rows.length))
-                .format(rows.length),
+            icon: ICONS[state], state, title: files(failed || rows.length), expanded, buttons,
         };
     }
 
-    _hideButton(label) {
+    _hideAction() {
         return {
-            icon: 'window-close-symbolic',
-            label,
+            label: _('Hide'),
             action: () => {
                 this._batch.hide();
                 this._refresh();
             },
         };
+    }
+
+    // Tells what the icon under the pointer does.
+    _explain(text) {
+        if (this._captionTimer)
+            GLib.source_remove(this._captionTimer);
+        this._captionTimer = 0;
+        if (text !== null) {
+            this._resize(() => {
+                this._caption.text = text;
+                this._caption.visible = true;
+            });
+            return;
+        }
+        this._captionTimer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, CAPTION_LINGER, () => {
+            this._captionTimer = 0;
+            this._resize(() => {
+                this._caption.visible = false;
+            });
+            return GLib.SOURCE_REMOVE;
+        });
     }
 
     _setExpanded(expanded) {
@@ -729,12 +518,17 @@ export class DownloadIsland {
         Main.layoutManager.disconnectObject(this);
         Main.layoutManager.panelBox.disconnectObject(this);
         Main.panel.disconnectObject(this);
+        St.ThemeContext.get_for_stage(global.stage).disconnectObject(this);
         Main.messageTray.disconnectObject(this);
         this._menu?.disconnectObject(this);
         Main.overview.disconnectObject(this);
         global.display.disconnectObject(this);
         this._clip.destroy();
         this._clip = null;
+        // Destroying a button under the pointer asks to remove its caption.
+        if (this._captionTimer)
+            GLib.source_remove(this._captionTimer);
+        this._captionTimer = 0;
     }
 }
 

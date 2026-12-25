@@ -11,6 +11,7 @@ import {Extension, gettext as _} from 'resource:///org/gnome/shell/extensions/ex
 import {DbusProvider} from './provider/dbusProvider.js';
 import {DeletionsProvider} from './provider/deletions.js';
 import {TransfersProvider} from './provider/transfers.js';
+import {applicationIcon, providerIcon, statusIconDirectory} from './provider/icons.js';
 import {AVAILABILITY} from './provider/snapshot.js';
 import {DownloadIsland} from './downloads/island.js';
 import {DownloadDemo} from './downloads/demo.js';
@@ -61,17 +62,6 @@ function statusRow(status, name) {
         style_class: 'drivesync-status-name',
     }));
     return row;
-}
-
-// Artwork for the provider names published by DriveSync. Others get a generic icon.
-const PROVIDER_ICONS = new Map([
-    ['Google Drive', 'google-drive.svg'],
-    ['Dropbox', 'dropbox.svg'],
-]);
-
-function statusIconDirectory(directory) {
-    return directory.get_child('icons').get_child('hicolor')
-        .get_child('scalable').get_child('status');
 }
 
 function panelIcon(iconDirectory, snapshot) {
@@ -143,10 +133,7 @@ class AccountsMenu {
         if (this._homeSeparator)
             this._homeSeparator.visible = this._snapshot.accounts.length > 0;
         for (const account of this._snapshot.accounts) {
-            const providerIcon = PROVIDER_ICONS.get(account.provider);
-            const icon = providerIcon
-                ? {gicon: new Gio.FileIcon({file: this._iconDirectory.get_child(providerIcon)})}
-                : {icon_name: 'network-server-symbolic'};
+            const icon = {gicon: providerIcon(this._iconDirectory, account.provider)};
             this._accounts.addMenuItem(cardItem(account.name, account, icon));
         }
     }
@@ -358,9 +345,12 @@ export default class DriveSyncExtension extends Extension {
         const deletions = this._settings.get_boolean('deletion-prompts');
         if (!downloads && !deletions)
             return;
+        const icons = statusIconDirectory(this.dir);
         const island = new DownloadIsland({
             style: this._settings.get_string('island-style'),
             getIcon: () => this._indicator,
+            appIcon: applicationIcon(icons),
+            iconDirectory: icons,
             // Each source ignores what the other one lists.
             onCancel: transfer => {
                 this._transfers?.cancel(transfer);

@@ -83,12 +83,12 @@ When a file you open takes more than a moment to download, a small panel slides 
 and leaves by itself when it finishes. It gives way to notifications, the calendar and
 full-screen windows. In the extension's settings you can turn it off or pick a style:
 
-- **Minimal** (default): only the percentage. Point at it to see the file and cancel.
+- **Minimal** (default): only the percentage. Point at it to see the file.
 
   <img src="docs/downloads-minimal.gif" alt="A small tab below the clock showing the download percentage, which grows to show the file name when the pointer is over it" width="600">
 
-- **Compact:** always shows the file, and its progress. Point at it to cancel. With several
-  downloads, click to see the list and cancel any of them.
+- **Compact:** always shows the file and its progress. With several downloads, click
+  the title to see the list and cancel any of them.
 
   <img src="docs/downloads-compact.gif" alt="A panel below the clock with the overall progress of three downloads, opened into a list where one of them is cancelled" width="600">
 
@@ -97,9 +97,14 @@ full-screen windows. In the extension's settings you can turn it off or pick a s
 
   <img src="docs/downloads-icon.gif" alt="A panel below the DriveSync icon showing a download that fails and is then closed" width="600">
 
-**×** only hides the panel: the download goes on, and the panel comes back if it fails. To stop
-it, use **Cancel Download**. What was already downloaded is kept, so opening the file again
-continues from there.
+The panel uses icons. Point at one to see what it does, and click the title for the basic
+information and a shortcut to DriveSync:
+
+- **■** stops the download. What was already downloaded is kept, so opening the file again
+  continues from there.
+- **×** only hides the panel: the download goes on, and the panel comes back if it fails.
+
+The panel follows the color and the transparency of your top bar.
 
 You can also turn on **Include Automatic Synchronization** to see the files that DriveSync
 sends and receives by itself. These cannot be cancelled there.
@@ -114,12 +119,14 @@ File names only appear while **Share Synchronization Details** is on in DriveSyn
 When DriveSync needs your confirmation before moving files to the trash, the question appears
 in the same panel, below the top bar:
 
-<img src="docs/deletions.png" alt="A panel below the clock asking whether to move two items to the Google Drive trash, with their names and the buttons Keep All and Move to Trash" width="400">
+<img src="docs/deletions.png" alt="A panel below the clock with the Google Drive logo and a small trash can, the names of three deleted items and the icons to keep them, move them to the trash and decide later" width="400">
 
-- **Keep All** brings the files back where they were deleted.
-- **Move to Trash** deletes them on the other side too. You can still restore them from
-  that trash.
-- **×** leaves the decision for later. Nothing is deleted until you answer.
+The icon on the left shows which trash the files would go to: the provider's or this
+computer's. The others are:
+
+- **Arrow:** keeps the files and brings them back where they were deleted.
+- **Trash can:** moves them to that trash. You can still restore them from there.
+- **×:** leaves the decision for later. Nothing is deleted until you answer.
 
 You can only answer there when all the file names fit in the panel, up to five, and
 **Share Synchronization Details** is on in DriveSync's settings. Otherwise, the panel takes

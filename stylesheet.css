@@ -19,28 +19,37 @@
 }
 .drivesync-island-details { width: 24em; }
 .drivesync-island-pill { spacing: 0.5em; padding: 0 0.3em; }
-.drivesync-island-header { border-radius: 0.8em; }
 .drivesync-island-row { spacing: 0.35em; padding: 0.15em 0.3em; }
-.drivesync-island-line { spacing: 0.6em; min-height: 1.9em; }
+.drivesync-island-line { spacing: 0.45em; min-height: 2.1em; }
 .drivesync-island-icon { icon-size: 1.09em; }
-.drivesync-island-title { font-weight: bold; }
-.drivesync-island-subtitle { font-size: 0.85em; }
+.drivesync-island-title { font-weight: bold; padding: 0.2em; border-radius: 0.5em; text-align: left; }
 .drivesync-island-status { font-feature-settings: "tnum"; }
-.drivesync-island-button { padding: 0.3em; color: inherit; }
+.drivesync-island-button { padding: 0.45em; color: inherit; background-color: rgba(128, 128, 128, 0.3); }
+.drivesync-island-button:hover, .drivesync-island-button:focus { background-color: rgba(160, 160, 160, 0.5); }
 .drivesync-island-button StIcon { icon-size: 1em; }
+.drivesync-island-info { spacing: 0.6em; font-size: 0.9em; padding: 0.2em 0 0.1em 2.1em; }
+.drivesync-island-info .drivesync-island-button StIcon { icon-size: 1.3em; }
+.drivesync-island-caption { font-size: 0.9em; padding-top: 0.5em; }
 .drivesync-island-list { spacing: 0.35em; padding-top: 0.35em; }
 .drivesync-island-list .drivesync-island-title { font-weight: normal; }
 .drivesync-island-more { font-size: 0.85em; padding: 0.2em 0.3em 0; }
 .drivesync-island-row:done .drivesync-island-icon,
 .drivesync-island-pill:done .drivesync-island-icon { color: #33d17a; }
-.drivesync-island-row:failed .drivesync-island-icon { color: #f6d32d; }
+.drivesync-island-row:failed .drivesync-island-icon,
+.drivesync-island-row:retrying .drivesync-island-icon,
+.drivesync-island-pill:retrying .drivesync-island-icon { color: #f6d32d; }
 .drivesync-island-review { spacing: 0.35em; padding-top: 0.2em; }
 .drivesync-island-item { spacing: 0.6em; padding: 0.15em 0.3em; }
-.drivesync-island-buttons { spacing: 0.6em; padding: 0.4em 0.3em 0; }
-.drivesync-island-answer { padding: 0.4em 0.8em; border-radius: 0.8em; }
-.drivesync-island-cancel { padding: 0.35em 0.8em; margin-top: 0.45em; border-radius: 0.8em; }
-.drivesync-island-list .drivesync-island-cancel { margin-top: 0; padding: 0.15em 0.7em; font-size: 0.9em; }
+.drivesync-island-place { width: 2em; height: 1.75em; }
+.drivesync-island-place-icon { icon-size: 1.6em; }
+.drivesync-island-place-trash { icon-size: 0.8em; padding: 0.12em; border-radius: 1em; }
 .drivesync-island-destructive { color: #ff7b63; }
+.drivesync-island-light .drivesync-island-destructive { color: #c01c28; }
+.drivesync-island-light .drivesync-island-row:done .drivesync-island-icon,
+.drivesync-island-light .drivesync-island-pill:done .drivesync-island-icon { color: #1b7f4b; }
+.drivesync-island-light .drivesync-island-row:failed .drivesync-island-icon,
+.drivesync-island-light .drivesync-island-row:retrying .drivesync-island-icon,
+.drivesync-island-light .drivesync-island-pill:retrying .drivesync-island-icon { color: #905400; }
 .drivesync-island-bar {
     height: 0.36em;
     -barlevel-height: 0.36em;
