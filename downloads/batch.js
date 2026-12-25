@@ -37,7 +37,7 @@ export class DownloadBatch {
                 this._dismissed.delete(download.id);
             else if (this._dismissed.has(download.id))
                 continue;
-            if (download.state === STATE.DONE && !old?.shown) {
+            if (download.state === STATE.DONE && (!old?.shown || old.hidden)) {
                 this._entries.delete(download.id);
                 continue;
             }
@@ -50,17 +50,21 @@ export class DownloadBatch {
                     : download.retrying ? old?.received ?? 0 : download.received,
                 since: old?.since ?? now,
                 shown: old?.shown ?? false,
+                hidden: download.state !== STATE.FAILED && (old?.hidden ?? false),
                 endedAt: download.state === STATE.RUNNING ? null : old?.endedAt ?? now,
             });
         }
     }
 
-    dismissFailures() {
+    // Takes everything out of sight. The downloads go on, and one that fails comes back.
+    hide() {
         for (const [id, entry] of this._entries) {
-            if (entry.state === STATE.FAILED) {
-                this._entries.delete(id);
+            if (entry.state === STATE.FAILED)
                 this._dismissed.add(id);
-            }
+            if (entry.state === STATE.RUNNING)
+                entry.hidden = true;
+            else
+                this._entries.delete(id);
         }
     }
 
@@ -71,7 +75,7 @@ export class DownloadBatch {
         const later = time => {
             next = Math.min(next ?? time, time);
         };
-        const entries = [...this._entries.values()];
+        const entries = [...this._entries.values()].filter(({hidden}) => !hidden);
         for (const entry of entries) {
             if (entry.state === STATE.FAILED || now - entry.since >= SHOW_AFTER)
                 entry.shown = true;
@@ -87,7 +91,7 @@ export class DownloadBatch {
             else
                 later(end);
         }
-        return {rows: [...this._entries.values()].filter(({shown}) => shown), next};
+        return {rows: entries.filter(({id, shown}) => shown && this._entries.has(id)), next};
     }
 }
 

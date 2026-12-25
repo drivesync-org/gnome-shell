@@ -38,6 +38,8 @@
 .drivesync-island-item { spacing: 0.6em; padding: 0.15em 0.3em; }
 .drivesync-island-buttons { spacing: 0.6em; padding: 0.4em 0.3em 0; }
 .drivesync-island-answer { padding: 0.4em 0.8em; border-radius: 0.8em; }
+.drivesync-island-cancel { padding: 0.35em 0.8em; margin-top: 0.45em; border-radius: 0.8em; }
+.drivesync-island-list .drivesync-island-cancel { margin-top: 0; padding: 0.15em 0.7em; font-size: 0.9em; }
 .drivesync-island-destructive { color: #ff7b63; }
 .drivesync-island-bar {
     height: 0.36em;

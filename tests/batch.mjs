@@ -47,7 +47,7 @@ batch.update([file('a')], 0);
 batch.update([file('a', STATE.FAILED, 60)], 100);
 batch.update([], 200);
 assert.deepEqual(ids(batch.view(1e6)), ['a']);
-batch.dismissFailures();
+batch.hide();
 batch.update([file('a', STATE.FAILED, 60)], 1e6);
 assert.deepEqual(ids(batch.view(1e6)), []);
 
@@ -60,11 +60,23 @@ batch = new DownloadBatch();
 batch.update([file('a')], 0);
 batch.update([file('a', STATE.FAILED)], 100);
 batch.view(100);
-batch.dismissFailures();
+batch.hide();
 batch.update([file('a')], 200);
 assert.deepEqual(ids(batch.view(200 + SHOW_AFTER)), ['a']);
 batch.update([file('a', STATE.DONE, 0, null)], 5000);
 assert.equal(fraction(batch.view(5000).rows), 1);
+
+// Hiding leaves the downloads alone: only a failure or a new file shows up again.
+batch = new DownloadBatch();
+batch.update([file('a'), file('b')], 0);
+batch.view(SHOW_AFTER);
+batch.hide();
+batch.update([file('a', STATE.RUNNING, 50), file('b', STATE.DONE)], 2000);
+assert.deepEqual(batch.view(9000), {rows: [], next: null});
+batch.update([file('a', STATE.RUNNING, 60), file('c')], 9000);
+assert.deepEqual(ids(batch.view(9000 + SHOW_AFTER)), ['c']);
+batch.update([file('a', STATE.FAILED), file('c')], 12000);
+assert.deepEqual(ids(batch.view(12000)), ['a', 'c']);
 
 const transfer = (id, state, extra = {}) =>
     ({id, state, direction: 'download', requested: true, cancellable: true, ...extra});

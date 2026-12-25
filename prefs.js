@@ -81,7 +81,7 @@ export default class DriveSyncPreferences extends ExtensionPreferences {
             ['minimal', _('Minimal'),
                 _('Only the percentage; point at it to see the file and cancel')],
             ['compact', _('Compact'),
-                _('Always shows the file, its progress and a button to cancel')],
+                _('Always shows the file and its progress; point at it to cancel')],
             ['icon', _('Next to the Icon'),
                 _('The same as Compact, below the DriveSync icon')],
         ]);

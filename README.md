@@ -87,8 +87,8 @@ full-screen windows. In the extension's settings you can turn it off or pick a s
 
   <img src="docs/downloads-minimal.gif" alt="A small tab below the clock showing the download percentage, which grows to show the file name when the pointer is over it" width="600">
 
-- **Compact:** always shows the file, its progress and a button to cancel. With several
-  downloads, click to see the list.
+- **Compact:** always shows the file, and its progress. Point at it to cancel. With several
+  downloads, click to see the list and cancel any of them.
 
   <img src="docs/downloads-compact.gif" alt="A panel below the clock with the overall progress of three downloads, opened into a list where one of them is cancelled" width="600">
 
@@ -96,6 +96,10 @@ full-screen windows. In the extension's settings you can turn it off or pick a s
   failed download stays until you close it, as shown here.
 
   <img src="docs/downloads-icon.gif" alt="A panel below the DriveSync icon showing a download that fails and is then closed" width="600">
+
+**×** only hides the panel: the download goes on, and the panel comes back if it fails. To stop
+it, use **Cancel Download**. What was already downloaded is kept, so opening the file again
+continues from there.
 
 You can also turn on **Include Automatic Synchronization** to see the files that DriveSync
 sends and receives by itself. These cannot be cancelled there.
